@@ -10,6 +10,7 @@ import ContactView from '../views/ContactView.vue'
 import EmployeeDashboardView from '../views/EmployeeDashboardView.vue'
 import HomeView from '../views/HomeView.vue'
 import HrDashboardView from '../views/HrDashboardView.vue'
+import PatrickMouwView from '../views/PatrickMouwView.vue'
 import PortalLoginView from '../views/PortalLoginView.vue'
 import SectionPageView from '../views/SectionPageView.vue'
 import { getStoredToken, getStoredUser, hasAnyRole, resolvePortalRoute } from '../services/portalApi'
@@ -27,8 +28,15 @@ const customContactPaths = new Set([
   '/contact/vendor-registration',
 ])
 
+const dedicatedPaths = new Set(['/about-us/patrick-mouw'])
+
 const generatedRoutes = pageCatalog
-  .filter((page) => !customCareersPaths.has(page.path) && !customContactPaths.has(page.path))
+  .filter(
+    (page) =>
+      !customCareersPaths.has(page.path) &&
+      !customContactPaths.has(page.path) &&
+      !dedicatedPaths.has(page.path),
+  )
   .map((page) => ({
   path: page.path,
   name: `page-${page.path.replace(/\//g, '-').replace(/^-/, '')}`,
@@ -47,6 +55,7 @@ const routes = [
     name: 'CareersCulture',
     component: CareersCultureView,
   },
+  { path: '/about-us/patrick-mouw', name: 'PatrickMouw', component: PatrickMouwView },
   { path: '/contact', name: 'Contact', component: ContactView },
   {
     path: '/contact/general-inquiries',

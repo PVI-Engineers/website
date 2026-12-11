@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
 import { clearSession, getStoredUser } from '../services/portalApi'
+import companyLogo from '../assets/Mouw Web Transparent.png'
 
 const props = defineProps({
   eyebrow: {
@@ -72,11 +73,8 @@ function logout() {
   <div class="portal-shell">
     <aside class="portal-side">
       <div class="portal-brand">
-        <span class="portal-mark">MOUW</span>
-        <div>
-          <strong>MOUW Engineering</strong>
-          <small>{{ eyebrow }}</small>
-        </div>
+        <img class="portal-logo" :src="companyLogo" alt="MOUW Engineering" />
+        <small>{{ eyebrow }}</small>
       </div>
 
       <nav class="portal-nav" aria-label="Portal navigation">
@@ -137,6 +135,7 @@ function logout() {
 
     <v-navigation-drawer v-model="mobileNav" class="portal-drawer d-md-none" temporary>
       <div class="pa-4">
+        <img class="portal-logo drawer-logo" :src="companyLogo" alt="MOUW Engineering" />
         <p class="portal-eyebrow">{{ eyebrow }}</p>
         <button
           v-for="item in items"
@@ -240,12 +239,24 @@ function logout() {
 
 .portal-brand {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   padding: 4px 6px 18px;
 }
 
-.portal-brand strong,
+.portal-logo {
+  display: block;
+  width: 148px;
+  height: auto;
+}
+
+:global(body[data-site-theme='dark'] .portal-logo) {
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 14px;
+  padding: 6px;
+}
+
 .portal-user strong {
   display: block;
   color: var(--text-title);
@@ -258,18 +269,6 @@ function logout() {
   margin-top: 2px;
   color: var(--text-copy);
   font-size: 0.72rem;
-}
-
-.portal-mark {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  color: var(--brand-mark-text);
-  background: var(--brand-mark-gradient);
-  font-size: 0.62rem;
-  font-weight: 800;
 }
 
 .portal-nav {
@@ -323,6 +322,11 @@ function logout() {
 
 .portal-drawer {
   background: var(--drawer-bg);
+}
+
+.portal-drawer .drawer-logo {
+  width: 140px;
+  margin-bottom: 16px;
 }
 
 @media (min-width: 960px) {

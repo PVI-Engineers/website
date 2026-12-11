@@ -319,11 +319,29 @@ const companyButtons = [
     ],
     children: [
       {
+        label: 'Patrick Mouw',
+        path: '/about-us/patrick-mouw',
+        icon: 'mdi-account-tie-outline',
+        intro:
+          'President of MOUW Engineering. Licensed Engineer in Iowa, South Dakota, and Nebraska.',
+        focusAreas: [
+          'County engineering and secondary roads',
+          'Drainage districts across Iowa',
+          'Community roads, storm sewer, and water main',
+        ],
+        deliverables: [
+          'Bridge, culvert, and road design',
+          'Drainage district representation',
+          'Levee and earth berm repair design',
+          'Municipal infrastructure improvements',
+        ],
+      },
+      {
         label: 'Leadership and Team',
         path: '/about-us/leadership-and-team',
         icon: 'mdi-account-supervisor-circle-outline',
         intro:
-          'Meet the leadership and multidisciplinary team driving project delivery and technical quality.',
+          'Patrick Mouw, President, leads MOUW Engineering. Read his profile for the experience behind the practice.',
         focusAreas: [
           'Domain-led project governance',
           'Cross-functional collaboration practices',

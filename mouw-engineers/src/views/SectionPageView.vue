@@ -44,6 +44,10 @@ const heroStyle = computed(() => ({
   '--hero-b': visual.value.accentB,
 }))
 
+const showPresident = computed(() =>
+  ['/about-us', '/about-us/leadership-and-team'].includes(route.path),
+)
+
 function getRelatedPage(path) {
   return pageMap[path] ?? null
 }
@@ -101,6 +105,17 @@ function getRelatedPage(path) {
           </v-col>
         </v-row>
       </section>
+
+      <v-card v-if="showPresident" class="glass-card president-link pa-6 mt-8">
+        <div>
+          <p class="section-kicker">Owner and President</p>
+          <h2 class="card-title mt-2">Patrick Mouw</h2>
+          <p class="card-copy">
+            Licensed Engineer in Iowa, South Dakota, and Nebraska. Read his profile for the work behind the practice.
+          </p>
+        </div>
+        <v-btn color="primary" variant="flat" to="/about-us/patrick-mouw">View profile</v-btn>
+      </v-card>
 
       <v-row class="mt-7" dense>
         <v-col cols="12" md="6">
@@ -188,6 +203,21 @@ function getRelatedPage(path) {
   z-index: 1;
   padding-top: 44px;
   padding-bottom: 44px;
+}
+
+.president-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .president-link {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .hero-visual {

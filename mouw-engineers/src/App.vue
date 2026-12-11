@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTheme } from 'vuetify'
 import { companyButtons, serviceButtons } from './data/siteNavigation'
+import companyLogo from './assets/Mouw Web Transparent.png'
 
 const drawer = ref(false)
 const openedGroups = ref([])
@@ -158,10 +159,9 @@ onMounted(() => {
 
     <v-app-bar v-if="!isAuthenticatedPortal" class="top-bar" flat height="110">
       <v-container class="top-inner">
-        <router-link class="brand-link" to="/">
-          <span class="brand-mark">MOUW</span>
+        <router-link class="brand-link" to="/" aria-label="MOUW Engineering home">
+          <img class="brand-logo" :src="companyLogo" alt="MOUW Engineering" />
           <span class="brand-copy">
-            <strong>MOUW Engineering</strong>
             <small>Road, Water, Drainage & Civil Systems</small>
           </span>
         </router-link>
@@ -285,7 +285,7 @@ onMounted(() => {
       <v-container class="py-8">
         <v-row>
           <v-col cols="12" md="4">
-            <h3 class="footer-title">MOUW Engineering</h3>
+            <img class="footer-logo" :src="companyLogo" alt="MOUW Engineering" />
             <p class="footer-copy">
               Futuristic civil engineering website with dedicated pages for every menu and dropdown
               option.
@@ -405,35 +405,36 @@ onMounted(() => {
   min-width: fit-content;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 62px;
-  height: 44px;
+.brand-logo {
+  display: block;
+  height: 86px;
+  width: auto;
+}
+
+.footer-logo {
+  display: block;
+  height: 128px;
+  width: auto;
+  margin-bottom: 12px;
+}
+
+:global(body[data-site-theme='dark'] .brand-logo),
+:global(body[data-site-theme='dark'] .footer-logo) {
+  background: rgba(255, 255, 255, 0.94);
   border-radius: 14px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--brand-mark-text);
-  background: var(--brand-mark-gradient);
+  padding: 4px 6px;
 }
 
 .brand-copy {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
-}
-
-.brand-copy strong {
-  color: var(--brand-title);
-  max-width: 280px;
-  font-size: 0.82rem;
-  letter-spacing: 0.01em;
+  line-height: 1.25;
+  max-width: 150px;
 }
 
 .brand-copy small {
   color: var(--brand-subtitle);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
 }
 
 .desktop-nav {
@@ -620,15 +621,8 @@ onMounted(() => {
     padding-bottom: 8px;
   }
 
-  .brand-mark {
-    width: 52px;
-    height: 38px;
-    font-size: 0.62rem;
-  }
-
-  .brand-copy strong,
-  .brand-copy small {
-    max-width: 100%;
+  .brand-logo {
+    height: 58px;
   }
 }
 
@@ -641,8 +635,8 @@ onMounted(() => {
     gap: 8px;
   }
 
-  .brand-copy strong {
-    font-size: 0.76rem;
+  .brand-copy {
+    display: none;
   }
 
   .brand-copy small {

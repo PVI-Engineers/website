@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getStoredToken, getStoredUser, loginPortal, resolvePortalRoute } from '../services/portalApi'
+import companyLogo from '../assets/Mouw Web Transparent.png'
 
 const router = useRouter()
 const route = useRoute()
@@ -60,7 +61,7 @@ async function submitLogin() {
     <v-row justify="center">
       <v-col cols="12" sm="10" md="7" lg="5">
         <v-card class="glass-card pa-6 pa-sm-8">
-          <p class="section-kicker">MOUW Engineering</p>
+          <img class="login-logo" :src="companyLogo" alt="MOUW Engineering" />
           <h1 class="page-title">Portal sign in</h1>
           <p class="page-copy">
             Use your employee, HR, or admin account. After sign in you stay in your portal until you log out.
@@ -91,6 +92,19 @@ async function submitLogin() {
   z-index: 1;
   padding-top: 48px;
   padding-bottom: 48px;
+}
+
+.login-logo {
+  display: block;
+  width: min(220px, 70%);
+  height: auto;
+  margin-bottom: 18px;
+}
+
+:global(body[data-site-theme='dark'] .login-logo) {
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 16px;
+  padding: 8px;
 }
 
 .section-kicker,
