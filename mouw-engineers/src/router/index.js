@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { pageCatalog } from '../data/siteNavigation'
+import { pageCatalog, pageMap } from '../data/siteNavigation'
+import { resolvePageMeta, siteOrigin, socialImage } from '../data/siteMeta'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
 import CareersApplicationFormView from '../views/CareersApplicationFormView.vue'
 import CareersCultureView from '../views/CareersCultureView.vue'
@@ -10,7 +11,9 @@ import ContactView from '../views/ContactView.vue'
 import EmployeeDashboardView from '../views/EmployeeDashboardView.vue'
 import HomeView from '../views/HomeView.vue'
 import HrDashboardView from '../views/HrDashboardView.vue'
+import NotFoundView from '../views/NotFoundView.vue'
 import PatrickMouwView from '../views/PatrickMouwView.vue'
+import PolicyView from '../views/PolicyView.vue'
 import PortalLoginView from '../views/PortalLoginView.vue'
 import SectionPageView from '../views/SectionPageView.vue'
 import { getStoredToken, getStoredUser, hasAnyRole, resolvePortalRoute } from '../services/portalApi'
@@ -56,6 +59,8 @@ const routes = [
     component: CareersCultureView,
   },
   { path: '/about-us/patrick-mouw', name: 'PatrickMouw', component: PatrickMouwView },
+  { path: '/privacy', name: 'Privacy', component: PolicyView, meta: { policy: 'privacy' } },
+  { path: '/terms', name: 'Terms', component: PolicyView, meta: { policy: 'terms' } },
   { path: '/contact', name: 'Contact', component: ContactView },
   {
     path: '/contact/general-inquiries',
@@ -113,7 +118,7 @@ const routes = [
   { path: '/projects', redirect: '/our-work' },
   { path: '/about', redirect: '/about-us' },
   { path: '/news-events', redirect: '/news-and-events' },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  { path: '/:pathMatch(.*)*', name: 'NotFound', component: NotFoundView },
 ]
 
 const router = createRouter({
@@ -158,6 +163,30 @@ router.beforeEach((to) => {
   }
 
   return true
+})
+
+function upsertMeta(selector, attr, key, content) {
+  let element = document.head.querySelector(selector)
+  if (!element) {
+    element = document.createElement('meta')
+    element.setAttribute(attr, key)
+    document.head.appendChild(element)
+  }
+  element.setAttribute('content', content)
+}
+
+router.afterEach((to) => {
+  const meta = resolvePageMeta(to.path, pageMap[to.path])
+  const indexed = !to.path.startsWith('/portal') && to.name !== 'NotFound'
+  document.title = meta.title
+  upsertMeta('meta[name="description"]', 'name', 'description', meta.description)
+  upsertMeta('meta[property="og:title"]', 'property', 'og:title', meta.title)
+  upsertMeta('meta[property="og:description"]', 'property', 'og:description', meta.description)
+  upsertMeta('meta[property="og:url"]', 'property', 'og:url', `${siteOrigin}${to.path}`)
+  upsertMeta('meta[property="og:image"]', 'property', 'og:image', socialImage)
+  upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', meta.title)
+  upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', meta.description)
+  upsertMeta('meta[name="robots"]', 'name', 'robots', indexed ? 'index, follow' : 'noindex, nofollow')
 })
 
 export default router

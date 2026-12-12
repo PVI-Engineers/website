@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getStoredToken, getStoredUser, loginPortal, resolvePortalRoute } from '../services/portalApi'
-import companyLogo from '../assets/Mouw Web Transparent.png'
+import companyLogo from '../assets/mouw-logo.png'
 
 const router = useRouter()
 const route = useRoute()

@@ -461,6 +461,9 @@ async function submitApplication() {
             color="primary"
             label="I agree to MOUW Engineering processing my application data. *"
           />
+          <p class="consent-note">
+            Read the <router-link to="/privacy">Privacy Policy</router-link> before you apply.
+          </p>
           <v-checkbox
             v-model="application.consentBackground"
             :rules="[requiredTrue]"
@@ -557,5 +560,16 @@ async function submitApplication() {
 .meta-value {
   margin: 7px 0 0;
   color: var(--text-card-title);
+}
+
+.consent-note {
+  margin: -6px 0 8px;
+  color: var(--text-copy);
+  font-size: 0.9rem;
+}
+
+.consent-note a {
+  color: var(--text-kicker);
+  font-weight: 700;
 }
 </style>

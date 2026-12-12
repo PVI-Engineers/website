@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
 import { clearSession, getStoredUser } from '../services/portalApi'
-import companyLogo from '../assets/Mouw Web Transparent.png'
+import companyLogo from '../assets/mouw-logo.png'
 
 const props = defineProps({
   eyebrow: {

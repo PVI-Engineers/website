@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTheme } from 'vuetify'
 import { companyButtons, serviceButtons } from './data/siteNavigation'
-import companyLogo from './assets/Mouw Web Transparent.png'
+import companyLogo from './assets/mouw-logo.png'
 
 const drawer = ref(false)
 const openedGroups = ref([])
@@ -287,8 +287,7 @@ onMounted(() => {
           <v-col cols="12" md="4">
             <img class="footer-logo" :src="companyLogo" alt="MOUW Engineering" />
             <p class="footer-copy">
-              Futuristic civil engineering website with dedicated pages for every menu and dropdown
-              option.
+              Civil engineering for roads, water systems, drainage, and the infrastructure communities rely on.
             </p>
             <p class="footer-copy mt-3">Email: contact@mouwengineering.com</p>
             <p class="footer-copy">Phone: +1 6055920819</p>
@@ -328,6 +327,10 @@ onMounted(() => {
           <p class="footer-meta">
             © {{ year }} MOUW Engineering. All rights reserved.
           </p>
+          <div class="footer-policies">
+            <router-link class="footer-link" to="/privacy">Privacy Policy</router-link>
+            <router-link class="footer-link" to="/terms">Terms and Conditions</router-link>
+          </div>
         </div>
       </v-container>
     </v-footer>
@@ -698,6 +701,12 @@ onMounted(() => {
   margin: 0;
   color: var(--footer-meta);
   font-size: 0.88rem;
+}
+
+.footer-policies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
 @keyframes float {
