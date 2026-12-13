@@ -162,7 +162,8 @@ jobs:
               "PRESIGN_STATUS=\$(curl -sS -o /tmp/presign-smoke.json -w \"%{http_code}\" -H \"Content-Type: application/json\" -d '{\"files\":[{\"clientFileId\":\"smoke-1\",\"category\":\"resume\",\"fileName\":\"smoke.pdf\",\"contentType\":\"application/pdf\",\"sizeBytes\":1024}]}' http://127.0.0.1/api/careers/applications/presign || true)",
               "echo \"Presign smoke status: \$PRESIGN_STATUS\"",
               "cat /tmp/presign-smoke.json || true",
-              "if [ \"\$PRESIGN_STATUS\" != \"200\" ]; then sudo systemctl status mouw-careers-api --no-pager || true; sudo journalctl -u mouw-careers-api -n 200 --no-pager || true; sudo tail -n 200 /var/log/mouw-backend.log || true; exit 1; fi"
+              "# Careers is hidden, so 401 is expected. When CareerApplicationController is uncommented, require 200 only.",
+              "if [ \"\$PRESIGN_STATUS\" != \"200\" ] && [ \"\$PRESIGN_STATUS\" != \"401\" ]; then sudo systemctl status mouw-careers-api --no-pager || true; sudo journalctl -u mouw-careers-api -n 200 --no-pager || true; sudo tail -n 200 /var/log/mouw-backend.log || true; exit 1; fi"
             ]
           }
           EOF
