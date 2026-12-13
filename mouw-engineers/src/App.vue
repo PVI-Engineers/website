@@ -129,7 +129,19 @@ onMounted(() => {
         <v-divider class="my-2" />
         <v-list-subheader>Company</v-list-subheader>
 
-        <v-list-group v-for="item in companyButtons" :key="item.path" :value="item.path">
+        <template v-for="item in companyButtons" :key="item.path">
+        <v-list-item
+          v-if="!item.children.length"
+          :active="isGroupActive(item)"
+          :prepend-icon="item.icon"
+          :title="item.label"
+          :to="item.path"
+          @click="closeDrawer"
+        />
+        <v-list-group
+          v-else
+          :value="item.path"
+        >
           <template #activator="{ props }">
             <v-list-item
               v-bind="props"
@@ -154,6 +166,7 @@ onMounted(() => {
             @click="closeDrawer"
           />
         </v-list-group>
+        </template>
       </v-list>
     </v-navigation-drawer>
 
@@ -162,7 +175,7 @@ onMounted(() => {
         <router-link class="brand-link" to="/" aria-label="MOUW Engineering home">
           <img class="brand-logo" :src="companyLogo" alt="MOUW Engineering" />
           <span class="brand-copy">
-            <small>Road, Water, Drainage & Civil Systems</small>
+            <small>Drainage, Survey,<br>& Civil System.</small>
           </span>
         </router-link>
 
@@ -181,10 +194,11 @@ onMounted(() => {
                 :variant="isGroupActive(item) ? 'flat' : 'text'"
               >
                 {{ item.label }}
-                <v-icon icon="mdi-chevron-down" size="16" class="ml-1" />
+                <v-icon v-if="item.children.length" icon="mdi-chevron-down" size="16" class="ml-1" />
               </v-btn>
 
               <v-menu
+                v-if="item.children.length"
                 activator="parent"
                 :close-delay="170"
                 location="bottom start"
@@ -287,10 +301,9 @@ onMounted(() => {
           <v-col cols="12" md="4">
             <img class="footer-logo" :src="companyLogo" alt="MOUW Engineering" />
             <p class="footer-copy">
-              Civil engineering for roads, water systems, drainage, and the infrastructure communities rely on.
+              Civil engineering for roads, drainage, and the infrastructure communities rely on.
             </p>
-            <p class="footer-copy mt-3">Email: contact@mouwengineering.com</p>
-            <p class="footer-copy">Phone: +1 6055920819</p>
+            <p class="footer-copy mt-3">Email: contact@mouweng.net</p>
           </v-col>
 
           <v-col cols="12" md="4">

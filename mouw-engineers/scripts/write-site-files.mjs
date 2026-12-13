@@ -5,14 +5,17 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const origin = (process.env.VITE_PUBLIC_SITE_URL || 'https://d2agslf88r42iv.cloudfront.net').replace(/\/$/, '')
 const nav = fs.readFileSync(path.join(root, 'src', 'data', 'siteNavigation.js'), 'utf8')
-const paths = new Set(['/', '/privacy', '/terms'])
+const paths = new Set(['/', '/privacy', '/terms', '/about-us/patrick-mouw'])
 
 for (const match of nav.matchAll(/path:\s*'(\/[^']*)'/g)) {
   paths.add(match[1])
 }
 
+const careersVisible = /export const careersVisible = true/.test(nav)
+
 const urls = [...paths]
   .filter((item) => !item.startsWith('/portal'))
+  .filter((item) => careersVisible || !item.startsWith('/careers'))
   .sort((a, b) => a.localeCompare(b))
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -24,6 +27,7 @@ ${urls.map((item) => `  <url><loc>${origin}${item === '/' ? '/' : item}</loc></u
 const robots = `User-agent: *
 Allow: /
 Disallow: /portal
+${careersVisible ? '' : 'Disallow: /careers'}
 
 Sitemap: ${origin}/sitemap.xml
 `

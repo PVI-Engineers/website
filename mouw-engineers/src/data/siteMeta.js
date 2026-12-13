@@ -1,7 +1,9 @@
+import { careersVisible } from './siteNavigation'
+
 export const siteOrigin = (import.meta.env.VITE_PUBLIC_SITE_URL || 'https://d2agslf88r42iv.cloudfront.net').replace(/\/$/, '')
 
 export const defaultDescription =
-  'MOUW Engineering designs roads, water systems, drainage, and civil infrastructure for communities and public agencies.'
+  'MOUW Engineering designs roads, drainage, and civil infrastructure for communities and public agencies.'
 
 export const socialImage = `${siteOrigin}/og-image.png`
 
@@ -33,7 +35,7 @@ const routeCopy = {
   },
   '/contact': {
     title: 'Contact | MOUW Engineering',
-    description: 'Contact MOUW Engineering about a road, water, drainage, or infrastructure project.',
+    description: 'Contact MOUW Engineering about a road, drainage, or infrastructure project.',
   },
   '/contact/general-inquiries': {
     title: 'General Inquiries | MOUW Engineering',
@@ -62,8 +64,9 @@ const routeCopy = {
 }
 
 export function resolvePageMeta(path, page) {
-  if (routeCopy[path]) return routeCopy[path]
-  if (path.startsWith('/careers/apply')) {
+  const careersPath = path.startsWith('/careers')
+  if (routeCopy[path] && (careersVisible || !careersPath)) return routeCopy[path]
+  if (careersVisible && path.startsWith('/careers/apply')) {
     return {
       title: 'Apply | MOUW Engineering',
       description: 'Submit an application for an open position at MOUW Engineering.',

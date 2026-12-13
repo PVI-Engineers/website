@@ -72,6 +72,8 @@ const bio = [
     <p class="crumb">
       <router-link to="/about-us">About Us</router-link>
       <span aria-hidden="true">/</span>
+      <router-link to="/about-us/leadership-and-team">Leadership and Team</router-link>
+      <span aria-hidden="true">/</span>
       President
     </p>
 

@@ -12,8 +12,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@RestController
-@RequestMapping("/api/careers/applications")
+// Careers is hidden. Uncomment these two lines to turn the careers API back on.
+// @RestController
+// @RequestMapping("/api/careers/applications")
 public class CareerApplicationController {
 
     private final CareerApplicationService service;

@@ -44,9 +44,11 @@ const heroStyle = computed(() => ({
   '--hero-b': visual.value.accentB,
 }))
 
-const showPresident = computed(() =>
-  ['/about-us', '/about-us/leadership-and-team'].includes(route.path),
-)
+const showPresident = computed(() => route.path === '/about-us')
+
+const showLeaderProfile = computed(() => route.path === '/about-us/leadership-and-team')
+
+const leaderLicenses = ['Iowa', 'South Dakota', 'Nebraska']
 
 function getRelatedPage(path) {
   return pageMap[path] ?? null
@@ -111,11 +113,36 @@ function getRelatedPage(path) {
           <p class="section-kicker">Owner and President</p>
           <h2 class="card-title mt-2">Patrick Mouw</h2>
           <p class="card-copy">
-            Licensed Engineer in Iowa, South Dakota, and Nebraska. Read his profile for the work behind the practice.
+            Licensed Engineer in Iowa, South Dakota, and Nebraska. His profile is part of Leadership and Team.
           </p>
         </div>
-        <v-btn color="primary" variant="flat" to="/about-us/patrick-mouw">View profile</v-btn>
+        <v-btn color="primary" variant="flat" to="/about-us/leadership-and-team">Leadership and Team</v-btn>
       </v-card>
+
+      <section v-if="showLeaderProfile" class="leader mt-8">
+        <figure class="leader-portrait">
+          <div class="portrait-slot" role="img" aria-label="Portrait of Patrick Mouw, to be added">
+            <span class="bracket bracket-tl"></span>
+            <span class="bracket bracket-tr"></span>
+            <span class="bracket bracket-bl"></span>
+            <span class="bracket bracket-br"></span>
+            <v-icon class="portrait-icon" icon="mdi-account-outline" size="48" />
+            <p>Portrait</p>
+          </div>
+        </figure>
+        <div class="leader-copy">
+          <p class="section-kicker">Owner and President</p>
+          <h2 class="leader-name">Patrick Mouw</h2>
+          <p class="card-copy">Licensed Engineer in Iowa, South Dakota, and Nebraska.</p>
+          <div class="leader-licenses">
+            <span v-for="state in leaderLicenses" :key="state">{{ state }}</span>
+          </div>
+          <p class="card-copy">
+            Patrick Mouw started in the public sector as an Assistant County Engineer, then led a Secondary Road department after he earned his engineering license. Since 2016 he has worked in consulting engineering, including drainage districts across Iowa, community roads, storm sewer, and flood repairs along the Missouri River valley.
+          </p>
+          <v-btn class="mt-2" color="primary" variant="flat" to="/about-us/patrick-mouw">Read full profile</v-btn>
+        </div>
+      </section>
 
       <v-row class="mt-7" dense>
         <v-col cols="12" md="6">
@@ -151,7 +178,7 @@ function getRelatedPage(path) {
         </v-col>
       </v-row>
 
-      <section class="mt-16">
+      <section v-if="page.relatedLinks.length" class="mt-16">
         <p class="section-kicker">Related pages</p>
         <h2 class="section-title">Explore connected sections</h2>
         <v-row class="mt-4" dense>
@@ -217,6 +244,115 @@ function getRelatedPage(path) {
   .president-link {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+.leader {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding: 28px;
+  border: 1px solid var(--surface-card-border);
+  border-radius: 28px;
+  background: var(--surface-card-bg);
+}
+
+.leader-portrait {
+  margin: 0;
+}
+
+.portrait-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  aspect-ratio: 4 / 5;
+  border-radius: 22px;
+  border: 1px solid var(--hero-visual-border);
+  background: linear-gradient(165deg, rgba(83, 216, 255, 0.08), rgba(143, 164, 255, 0.05) 55%, transparent);
+  color: var(--text-kicker);
+  text-align: center;
+}
+
+.portrait-slot p {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.portrait-icon {
+  color: var(--text-kicker);
+  opacity: 0.8;
+}
+
+.bracket {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--text-kicker);
+  border-style: solid;
+  opacity: 0.7;
+}
+
+.bracket-tl {
+  top: 12px;
+  left: 12px;
+  border-width: 2px 0 0 2px;
+}
+
+.bracket-tr {
+  top: 12px;
+  right: 12px;
+  border-width: 2px 2px 0 0;
+}
+
+.bracket-bl {
+  bottom: 12px;
+  left: 12px;
+  border-width: 0 0 2px 2px;
+}
+
+.bracket-br {
+  right: 12px;
+  bottom: 12px;
+  border-width: 0 2px 2px 0;
+}
+
+.leader-name {
+  margin: 8px 0 6px;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.05;
+}
+
+.leader-licenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.leader-licenses span {
+  padding: 6px 12px;
+  border: 1px solid var(--surface-card-border);
+  border-radius: 999px;
+  color: var(--text-kicker);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 800px) {
+  .leader {
+    grid-template-columns: 1fr;
+  }
+
+  .portrait-slot {
+    max-width: 240px;
   }
 }
 

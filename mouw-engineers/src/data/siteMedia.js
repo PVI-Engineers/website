@@ -3,7 +3,6 @@ import civilCorridor from '../assets/media-civil-corridor.svg'
 import contactOffice from '../assets/media-contact-office.svg'
 import documentsDesk from '../assets/media-documents-desk.svg'
 import infrastructureHero from '../assets/media-infrastructure-hero.svg'
-import newsEvents from '../assets/media-news-events.svg'
 import surveyGrid from '../assets/media-survey-grid.svg'
 import teamOffice from '../assets/media-team-office.svg'
 import waterPlant from '../assets/media-water-plant.svg'
@@ -15,6 +14,10 @@ const defaultMedia = {
 }
 
 const sectionMedia = {
+  '/drainage': {
+    hero: waterPlant,
+    gallery: [waterPlant, infrastructureHero, cityNetwork],
+  },
   '/civil': {
     hero: civilCorridor,
     gallery: [civilCorridor, infrastructureHero, cityNetwork],
@@ -22,10 +25,6 @@ const sectionMedia = {
   '/survey': {
     hero: surveyGrid,
     gallery: [surveyGrid, cityNetwork, infrastructureHero],
-  },
-  '/water-wastewater': {
-    hero: waterPlant,
-    gallery: [waterPlant, infrastructureHero, workShowcase],
   },
   '/bidding-documents': {
     hero: documentsDesk,
@@ -39,13 +38,9 @@ const sectionMedia = {
     hero: cityNetwork,
     gallery: [cityNetwork, infrastructureHero, teamOffice],
   },
-  '/news-and-events': {
-    hero: newsEvents,
-    gallery: [newsEvents, workShowcase, teamOffice],
-  },
   '/careers': {
     hero: teamOffice,
-    gallery: [teamOffice, newsEvents, civilCorridor],
+    gallery: [teamOffice, workShowcase, civilCorridor],
   },
   '/contact': {
     hero: contactOffice,
@@ -70,8 +65,8 @@ const homeWorkGallery = [
     image: civilCorridor,
   },
   {
-    title: 'Water and Drainage Systems',
-    location: 'Integrated treatment, distribution, and resilience',
+    title: 'Drainage Systems',
+    location: 'Stormwater networks, flood resilience, and drainage',
     image: waterPlant,
   },
   {

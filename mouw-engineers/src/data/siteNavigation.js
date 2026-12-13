@@ -1,6 +1,83 @@
 import { getSectionMedia } from './siteMedia'
 
+// Set this to true to show Careers in the menu, on the home page, and at /careers.
+export const careersVisible = false
+
 const serviceButtons = [
+  {
+    label: 'Drainage',
+    path: '/drainage',
+    icon: 'mdi-weather-pouring',
+    intro:
+      'Drainage district engineering for open ditches, tile systems, flood protection, and the reports trustees and landowners rely on.',
+    focusAreas: [
+      'Drainage district improvements, repairs, and new construction',
+      'Benefit studies and reclassification of district lands',
+      'Engineering reports prepared for trustees and landowners',
+    ],
+    deliverables: [
+      'Design drawings for ditches, tile, culverts, and levees',
+      'Reclassification schedules and benefit maps',
+      'Engineer reports for repairs, improvements, and annexation',
+      'Support through hearings, bidding, and construction review',
+    ],
+    children: [
+      {
+        label: 'Engineering',
+        path: '/drainage/engineering',
+        icon: 'mdi-drawing',
+        intro:
+          'Design of drainage district facilities, from open ditches and tile mains to culverts, levees, and repairs.',
+        focusAreas: [
+          'Open ditch and tile system design',
+          'Culvert, bridge, and levee repair design',
+          'Constructable plans prepared for bidding and construction',
+        ],
+        deliverables: [
+          'Plan and profile drawings for district improvements',
+          'Tile, ditch, and structure details',
+          'Quantity and construction notes for contractors',
+          'Construction observation support for trustees',
+        ],
+      },
+      {
+        label: 'Reclassification',
+        path: '/drainage/reclassification',
+        icon: 'mdi-map-check-outline',
+        intro:
+          'Reclassification of drainage district lands so assessments reflect the benefit each tract receives from the district facilities.',
+        focusAreas: [
+          'Benefit analysis across district lands',
+          'Updated classification schedules for trustees',
+          'Maps that show how assessments are apportioned',
+        ],
+        deliverables: [
+          'Reclassification reports and assessment schedules',
+          'Benefit maps for the district',
+          'Hearing exhibits for landowners and trustees',
+          'Revised assessment support documentation',
+        ],
+      },
+      {
+        label: 'Reports',
+        path: '/drainage/reports',
+        icon: 'mdi-file-document-outline',
+        intro:
+          'Engineer reports that document district conditions, recommended repairs, and the basis for trustee decisions.',
+        focusAreas: [
+          'Investigation of existing district facilities',
+          'Repair, improvement, and annexation recommendations',
+          'Clear findings prepared for public hearings',
+        ],
+        deliverables: [
+          'Condition and investigation reports',
+          'Repair and improvement recommendations',
+          'Annexation and boundary study reports',
+          'Exhibits prepared for trustee meetings and hearings',
+        ],
+      },
+    ],
+  },
   {
     label: 'Civil',
     path: '/civil',
@@ -37,42 +114,6 @@ const serviceButtons = [
           'Traffic movement improvement notes',
         ],
       },
-      {
-        label: 'Urban Infrastructure Design',
-        path: '/civil/urban-infrastructure-design',
-        icon: 'mdi-city-variant-outline',
-        intro:
-          'Integrated civil design for dense urban developments where roads, drainage, and public utilities must align seamlessly.',
-        focusAreas: [
-          'Street network design for mixed-use zones',
-          'Public realm coordination with engineering layers',
-          'Resilience planning for growth and redevelopment',
-        ],
-        deliverables: [
-          'Urban street and utility integration plans',
-          'Design standards and corridor typology sheets',
-          'Phased implementation guidance for city programs',
-          'Stakeholder-ready concept presentation packages',
-        ],
-      },
-      {
-        label: 'Utility and Corridor Coordination',
-        path: '/civil/utility-and-corridor-coordination',
-        icon: 'mdi-vector-polyline-edit',
-        intro:
-          'Conflict-free planning of underground and above-ground utility networks within transportation and civil corridors.',
-        focusAreas: [
-          'Cross-utility coordination and clash risk reduction',
-          'Right-of-way optimization for future expansion',
-          'Construction-friendly utility staging approaches',
-        ],
-        deliverables: [
-          'Utility alignment and conflict matrices',
-          'Corridor coordination and relocation plans',
-          'Utility phasing and service continuity notes',
-          'Approval-ready coordination drawings',
-        ],
-      },
     ],
   },
   {
@@ -80,7 +121,7 @@ const serviceButtons = [
     path: '/survey',
     icon: 'mdi-map-search-outline',
     intro:
-      'Survey and geospatial services that provide precise base information for civil, road, and water design decisions.',
+      'Survey and geospatial services that provide precise base information for civil, road, and drainage design decisions.',
     focusAreas: [
       'High-accuracy terrain and feature capture',
       'Utility inventory and underground network referencing',
@@ -94,8 +135,8 @@ const serviceButtons = [
     ],
     children: [
       {
-        label: 'Topographic and Terrain Surveys',
-        path: '/survey/topographic-and-terrain-surveys',
+        label: 'Boundary and Topographic Surveys',
+        path: '/survey/boundary-and-topographic-surveys',
         icon: 'mdi-image-filter-hdr',
         intro:
           'Detailed terrain acquisition services to establish reliable design baselines for infrastructure projects.',
@@ -109,116 +150,6 @@ const serviceButtons = [
           'Control benchmark and contour documentation',
           'Site condition interpretation summaries',
           'Coordinate-ready data exports for design tools',
-        ],
-      },
-      {
-        label: 'Utility Mapping and Asset Capture',
-        path: '/survey/utility-mapping-and-asset-capture',
-        icon: 'mdi-layers-outline',
-        intro:
-          'Comprehensive mapping of existing assets and underground utility systems to reduce design and execution risk.',
-        focusAreas: [
-          'Utility tracing and corridor-level data capture',
-          'Asset inventory development for planning teams',
-          'Conflict visualization with proposed alignments',
-        ],
-        deliverables: [
-          'Utility register and mapped asset layers',
-          'As-is corridor utility plans',
-          'Potential conflict and risk snapshots',
-          'Survey-to-design integration datasets',
-        ],
-      },
-      {
-        label: 'GIS and Spatial Analytics',
-        path: '/survey/gis-and-spatial-analytics',
-        icon: 'mdi-map-legend',
-        intro:
-          'GIS-driven analytics to evaluate infrastructure alternatives, constraints, and impact zones across project areas.',
-        focusAreas: [
-          'Spatial suitability analysis for infrastructure planning',
-          'Constraint mapping for phased implementation',
-          'Data visualization for stakeholder decision support',
-        ],
-        deliverables: [
-          'GIS dashboards and map outputs',
-          'Planning constraint and opportunity layers',
-          'Spatial scenario comparison reports',
-          'Decision-support presentation graphics',
-        ],
-      },
-    ],
-  },
-  {
-    label: 'Water & Wastewater',
-    path: '/water-wastewater',
-    icon: 'mdi-water-sync',
-    intro:
-      'Comprehensive water and wastewater engineering for distribution reliability, drainage integration, and treatment planning.',
-    focusAreas: [
-      'Water network performance and resilience planning',
-      'Wastewater collection and conveyance design',
-      'Reuse-ready treatment and circular water strategies',
-    ],
-    deliverables: [
-      'Water and sewer master planning documentation',
-      'Hydraulic network models and optimization notes',
-      'System expansion and rehabilitation recommendations',
-      'Design documentation for implementation phases',
-    ],
-    children: [
-      {
-        label: 'Water Distribution Planning',
-        path: '/water-wastewater/water-distribution-planning',
-        icon: 'mdi-water-outline',
-        intro:
-          'Design and optimization of water supply networks to improve pressure, reliability, and operational stability.',
-        focusAreas: [
-          'Demand estimation and zoning strategy',
-          'Pressure and flow balancing across networks',
-          'Storage and pumping optimization options',
-        ],
-        deliverables: [
-          'Water network layouts and hydraulic checks',
-          'Storage and pumping station planning notes',
-          'Pressure zone planning recommendations',
-          'Short and long-term augmentation roadmaps',
-        ],
-      },
-      {
-        label: 'Wastewater Collection Networks',
-        path: '/water-wastewater/wastewater-collection-networks',
-        icon: 'mdi-pipe',
-        intro:
-          'Gravity and pumped wastewater system design that supports safe collection, conveyance, and future expansion.',
-        focusAreas: [
-          'Collection routing and invert level strategies',
-          'Pumping and lift station integration',
-          'Capacity checks for growth and peak events',
-        ],
-        deliverables: [
-          'Collection network plans and profile sheets',
-          'Pumping station planning packages',
-          'Hydraulic capacity and overflow risk assessments',
-          'Phased implementation support recommendations',
-        ],
-      },
-      {
-        label: 'Treatment and Reuse Planning',
-        path: '/water-wastewater/treatment-and-reuse-planning',
-        icon: 'mdi-recycle-variant',
-        intro:
-          'Planning support for treatment, reuse, and circular water systems aligned to environmental and operational goals.',
-        focusAreas: [
-          'Treatment capacity planning for staged growth',
-          'Reuse potential mapping and demand alignment',
-          'Effluent management and compliance planning',
-        ],
-        deliverables: [
-          'Treatment and reuse concept alternatives',
-          'Capacity planning and phasing reports',
-          'Compliance-aligned planning notes',
-          'Implementation strategy for reuse applications',
         ],
       },
     ],
@@ -314,44 +245,25 @@ const companyButtons = [
     deliverables: [
       'Company profile and capability statements',
       'Leadership and organizational overview',
-      'Quality and compliance commitment summary',
       'Mission and values framework',
     ],
     children: [
-      {
-        label: 'Patrick Mouw',
-        path: '/about-us/patrick-mouw',
-        icon: 'mdi-account-tie-outline',
-        intro:
-          'President of MOUW Engineering. Licensed Engineer in Iowa, South Dakota, and Nebraska.',
-        focusAreas: [
-          'County engineering and secondary roads',
-          'Drainage districts across Iowa',
-          'Community roads, storm sewer, and water main',
-        ],
-        deliverables: [
-          'Bridge, culvert, and road design',
-          'Drainage district representation',
-          'Levee and earth berm repair design',
-          'Municipal infrastructure improvements',
-        ],
-      },
       {
         label: 'Leadership and Team',
         path: '/about-us/leadership-and-team',
         icon: 'mdi-account-supervisor-circle-outline',
         intro:
-          'Patrick Mouw, President, leads MOUW Engineering. Read his profile for the experience behind the practice.',
+          'Patrick Mouw, Owner and President, leads MOUW Engineering. He is a licensed engineer in Iowa, South Dakota, and Nebraska.',
         focusAreas: [
-          'Domain-led project governance',
-          'Cross-functional collaboration practices',
-          'Mentorship and capability development',
+          'County engineering, secondary roads, and drainage districts',
+          'Client communication from the first question through construction',
+          'A practice built on field experience and constructable design',
         ],
         deliverables: [
-          'Leadership profiles and responsibility matrix',
-          'Team structure overview',
-          'Project ownership framework',
-          'Specialized discipline coverage summary',
+          'Leadership of MOUW Engineering by Patrick Mouw',
+          'Drainage district representation across Iowa',
+          'Road, storm sewer, and community infrastructure design',
+          'Levee and earth berm repair design',
         ],
       },
       {
@@ -372,98 +284,6 @@ const companyButtons = [
           'Sustainability and resilience intent summary',
         ],
       },
-      {
-        label: 'Quality and Compliance',
-        path: '/about-us/quality-and-compliance',
-        icon: 'mdi-check-decagram-outline',
-        intro:
-          'Our quality process and compliance approach ensure dependable engineering outputs across every project stage.',
-        focusAreas: [
-          'Document and drawing quality controls',
-          'Standards alignment and design checks',
-          'Risk-aware review workflows',
-        ],
-        deliverables: [
-          'Quality control workflow summary',
-          'Design review and sign-off checkpoints',
-          'Compliance matrix templates',
-          'Continuous improvement tracking approach',
-        ],
-      },
-    ],
-  },
-  {
-    label: 'News and Events',
-    path: '/news-and-events',
-    icon: 'mdi-newspaper-variant-outline',
-    intro:
-      'Stay updated on our latest announcements, participation in industry forums, and milestones across projects.',
-    focusAreas: [
-      'Project and company milestone communication',
-      'Knowledge sharing through technical events',
-      'Visibility into innovation and field learnings',
-    ],
-    deliverables: [
-      'News updates and milestone briefs',
-      'Event participation and schedule highlights',
-      'Knowledge insights and announcement archive',
-      'Media-ready summary notes',
-    ],
-    children: [
-      {
-        label: 'Company Announcements',
-        path: '/news-and-events/company-announcements',
-        icon: 'mdi-bullhorn-outline',
-        intro:
-          'Official updates related to company growth, partnerships, initiatives, and strategic milestones.',
-        focusAreas: [
-          'Business and capability expansion updates',
-          'Partnership and collaboration announcements',
-          'Service innovation milestones',
-        ],
-        deliverables: [
-          'Announcement releases and update timelines',
-          'Strategic milestone summaries',
-          'Stakeholder communication references',
-          'Archive-ready news statements',
-        ],
-      },
-      {
-        label: 'Industry Events',
-        path: '/news-and-events/industry-events',
-        icon: 'mdi-calendar-star',
-        intro:
-          'Highlights from conferences, workshops, and technical forums where our experts share practical insights.',
-        focusAreas: [
-          'Civil and infrastructure event participation',
-          'Technical workshop speaking engagements',
-          'Knowledge exchange with industry peers',
-        ],
-        deliverables: [
-          'Event calendar and participation records',
-          'Session focus and speaking topic summary',
-          'Learning takeaways and follow-up notes',
-          'Community engagement snapshots',
-        ],
-      },
-      {
-        label: 'Awards and Recognition',
-        path: '/news-and-events/awards-and-recognition',
-        icon: 'mdi-trophy-outline',
-        intro:
-          'Recognition highlights reflecting our commitment to quality engineering and high-impact infrastructure delivery.',
-        focusAreas: [
-          'Project excellence recognition',
-          'Team and innovation acknowledgements',
-          'Client trust and performance indicators',
-        ],
-        deliverables: [
-          'Award and recognition highlights',
-          'Recognition context and category summaries',
-          'Team contribution acknowledgements',
-          'Milestone timeline references',
-        ],
-      },
     ],
   },
   {
@@ -473,7 +293,7 @@ const companyButtons = [
     intro:
       'Explore current openings, hiring steps, and work culture at MOUW Engineering as we grow our infrastructure teams.',
     focusAreas: [
-      'Role-specific opportunities in civil, water, drainage, and survey',
+      'Role-specific opportunities in civil, drainage, and survey',
       'Transparent hiring process with clear communication',
       'Long-term growth through mentorship and project exposure',
     ],
@@ -619,7 +439,7 @@ const companyButtons = [
     path: '/our-work',
     icon: 'mdi-briefcase-outline',
     intro:
-      'A showcase of our engineering outcomes across road systems, water infrastructure, and drainage resilience programs.',
+      'A showcase of our engineering outcomes across road systems and drainage resilience programs.',
     focusAreas: [
       'Portfolio depth across multiple infrastructure sectors',
       'Performance-driven design outcomes',
@@ -631,62 +451,7 @@ const companyButtons = [
       'Delivery methodology and innovation references',
       'Client impact snapshots',
     ],
-    children: [
-      {
-        label: 'Featured Road Projects',
-        path: '/our-work/featured-road-projects',
-        icon: 'mdi-highway',
-        intro:
-          'Representative road and corridor assignments that demonstrate mobility-focused engineering and execution readiness.',
-        focusAreas: [
-          'Corridor-level planning and redesign outcomes',
-          'Intersection and safety enhancement programs',
-          'Throughput and serviceability improvements',
-        ],
-        deliverables: [
-          'Road project snapshot summaries',
-          'Design challenge and solution narratives',
-          'Measured impact and performance indicators',
-          'Visual and technical portfolio references',
-        ],
-      },
-      {
-        label: 'Water and Drainage Projects',
-        path: '/our-work/water-and-drainage-projects',
-        icon: 'mdi-waves-arrow-up',
-        intro:
-          'Project examples focused on network reliability, flood resilience, and integrated water system performance.',
-        focusAreas: [
-          'Water distribution and storage optimization',
-          'Drainage rehabilitation and flood mitigation',
-          'Climate-responsive infrastructure planning',
-        ],
-        deliverables: [
-          'Water and drainage project case summaries',
-          'System performance and resilience outcomes',
-          'Implementation strategy highlights',
-          'Long-term maintenance and lifecycle notes',
-        ],
-      },
-      {
-        label: 'Project Delivery Approach',
-        path: '/our-work/project-delivery-approach',
-        icon: 'mdi-timeline-check-outline',
-        intro:
-          'How our teams structure data, design, review, and documentation for dependable project delivery.',
-        focusAreas: [
-          'Data-first engineering workflow design',
-          'Scenario testing and technical quality control',
-          'Client collaboration and milestone governance',
-        ],
-        deliverables: [
-          'Delivery stage and governance framework',
-          'Review and quality assurance checkpoints',
-          'Documentation lifecycle summary',
-          'Communication and reporting model',
-        ],
-      },
-    ],
+    children: [],
   },
 ]
 
@@ -706,7 +471,9 @@ const attachMedia = (buttons) =>
   })
 
 const serviceButtonsWithMedia = attachMedia(serviceButtons)
-const companyButtonsWithMedia = attachMedia(companyButtons)
+const companyButtonsWithMedia = attachMedia(companyButtons).filter(
+  (item) => careersVisible || item.path !== '/careers',
+)
 
 export { serviceButtonsWithMedia as serviceButtons, companyButtonsWithMedia as companyButtons }
 

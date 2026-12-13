@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { pageCatalog, pageMap } from '../data/siteNavigation'
+import { careersVisible, pageCatalog, pageMap } from '../data/siteNavigation'
 import { resolvePageMeta, siteOrigin, socialImage } from '../data/siteMeta'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
 import CareersApplicationFormView from '../views/CareersApplicationFormView.vue'
@@ -46,8 +46,7 @@ const generatedRoutes = pageCatalog
   component: SectionPageView,
   }))
 
-const routes = [
-  { path: '/', name: 'Home', component: HomeView },
+const careersRoutes = [
   { path: '/careers', name: 'Careers', component: CareersView },
   { path: '/careers/open-positions', name: 'CareersOpenings', component: CareersOpenPositionsView },
   { path: '/careers/apply/:jobId', name: 'CareersApplyForm', component: CareersApplicationFormView },
@@ -58,6 +57,12 @@ const routes = [
     name: 'CareersCulture',
     component: CareersCultureView,
   },
+  { path: '/careers/graduate-program', redirect: '/careers/open-positions' },
+]
+
+const routes = [
+  { path: '/', name: 'Home', component: HomeView },
+  ...(careersVisible ? careersRoutes : []),
   { path: '/about-us/patrick-mouw', name: 'PatrickMouw', component: PatrickMouwView },
   { path: '/privacy', name: 'Privacy', component: PolicyView, meta: { policy: 'privacy' } },
   { path: '/terms', name: 'Terms', component: PolicyView, meta: { policy: 'terms' } },
@@ -113,11 +118,9 @@ const routes = [
     },
   },
   ...generatedRoutes,
-  { path: '/careers/graduate-program', redirect: '/careers/open-positions' },
   { path: '/services', redirect: '/civil' },
   { path: '/projects', redirect: '/our-work' },
   { path: '/about', redirect: '/about-us' },
-  { path: '/news-events', redirect: '/news-and-events' },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: NotFoundView },
 ]
 

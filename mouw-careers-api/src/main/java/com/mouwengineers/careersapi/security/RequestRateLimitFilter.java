@@ -79,13 +79,14 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
             return loginPerMinute;
         }
 
-        if ("POST".equalsIgnoreCase(method) && "/api/careers/applications/presign".equals(path)) {
-            return presignPerMinute;
-        }
-
-        if ("POST".equalsIgnoreCase(method) && "/api/careers/applications".equals(path)) {
-            return applicationSubmitPerMinute;
-        }
+        // Careers is hidden. Uncomment these checks with CareerApplicationController.
+        // if ("POST".equalsIgnoreCase(method) && "/api/careers/applications/presign".equals(path)) {
+        //     return presignPerMinute;
+        // }
+        //
+        // if ("POST".equalsIgnoreCase(method) && "/api/careers/applications".equals(path)) {
+        //     return applicationSubmitPerMinute;
+        // }
 
         if ("POST".equalsIgnoreCase(method) && "/api/contact/inquiries".equals(path)) {
             return contactSubmitPerMinute;

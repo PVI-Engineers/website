@@ -21,23 +21,21 @@ const inquiry = reactive({
 
 const inquiryTypeOptions = [
   'General Inquiries',
-  'Business Proposals',
-  'Vendor Registration',
-  'Technical Consultation',
+  'Drainage',
+  'Civil',
+  'Survey',
   'Other',
 ]
 
 const presetInquiryTypeByPath = {
   '/contact/general-inquiries': 'General Inquiries',
-  '/contact/business-proposals': 'Business Proposals',
-  '/contact/vendor-registration': 'Vendor Registration',
 }
 
 const contextByPath = {
   '/contact': {
     kicker: 'Contact',
     title: 'Let’s Engineer Your Next Infrastructure Project',
-    copy: 'Share your requirements and our team will connect with a tailored plan for road design, water management, or drainage engineering services.',
+    copy: 'Share your requirements and our team will connect with a tailored plan for road design or drainage engineering services.',
   },
   '/contact/general-inquiries': {
     kicker: 'Contact • General Inquiries',
@@ -130,15 +128,11 @@ async function submitForm() {
           </div>
           <div class="info-group mt-4">
             <p class="info-label">Email</p>
-            <p class="info-value">contact@mouwengineering.com</p>
+            <p class="info-value">contact@mouweng.net</p>
           </div>
           <div class="info-group mt-4">
-            <p class="info-label">Phone</p>
-            <p class="info-value">+1 6055920819</p>
-          </div>
-          <div class="info-group mt-4">
-            <p class="info-label">Working Hours</p>
-            <p class="info-value">Mon - Sat | 9:00 AM - 7:00 PM</p>
+            <p class="info-label">Office hours</p>
+            <p class="info-value">Monday to Friday, 8:00 AM – 5:00 PM</p>
           </div>
           <v-divider class="my-6" />
           <p class="mini-kicker mb-3">Response commitment</p>

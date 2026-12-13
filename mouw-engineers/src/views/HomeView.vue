@@ -10,11 +10,11 @@ import { homeHeroImage, homeWorkGallery } from '../data/siteMedia'
         <v-chip color="primary" variant="outlined" class="mb-5">Civil Engineering</v-chip>
         <h1 class="page-title">
           MOUW Engineering
-          <span class="gradient-text">Road, Water, Drainage, and Infrastructure Specialists</span>
+          <span class="gradient-text">Road, Drainage, and Infrastructure Specialists</span>
         </h1>
         <p class="page-copy">
           MOUW Engineering provides civil engineering for
-          roads, water systems, drainage, and infrastructure projects.
+          roads, drainage, and infrastructure projects.
         </p>
         <div class="mt-7 d-flex ga-3 flex-wrap">
           <v-btn color="primary" size="large" to="/contact">Start a Project Discussion</v-btn>

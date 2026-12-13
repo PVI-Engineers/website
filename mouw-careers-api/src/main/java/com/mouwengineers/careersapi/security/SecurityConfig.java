@@ -60,8 +60,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
-                        .requestMatchers("/api/careers/applications").permitAll()
-                        .requestMatchers("/api/careers/applications/presign").permitAll()
+                        // Careers is hidden. Uncomment these two lines with CareerApplicationController.
+                        // .requestMatchers("/api/careers/applications").permitAll()
+                        // .requestMatchers("/api/careers/applications/presign").permitAll()
                         .requestMatchers("/api/contact/inquiries").permitAll()
                         .requestMatchers("/api/hr/**").hasAnyRole("HR", "ADMIN")
                         .requestMatchers("/api/employee/**").hasAnyRole("EMPLOYEE", "ADMIN")
