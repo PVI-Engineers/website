@@ -13,12 +13,17 @@ import com.mouwengineering.careersapi.model.Project;
 import com.mouwengineering.careersapi.model.TimesheetEntry;
 import com.mouwengineering.careersapi.model.TimesheetStatus;
 import com.mouwengineering.careersapi.repository.AppUserRepository;
+import com.mouwengineering.careersapi.repository.ProjectRepository;
 import com.mouwengineering.careersapi.repository.TimesheetEntryRepository;
+import com.mouwengineering.careersapi.service.TimesheetHourSplitService.HourSplit;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -29,84 +34,97 @@ import org.springframework.web.server.ResponseStatusException;
 public class EmployeePortalService {
 
     private final AppUserRepository appUserRepository;
+    private final ProjectRepository projectRepository;
     private final TimesheetEntryRepository timesheetEntryRepository;
+    private final TimesheetHourSplitService timesheetHourSplitService;
 
     public EmployeePortalService(
             AppUserRepository appUserRepository,
-            TimesheetEntryRepository timesheetEntryRepository
+            ProjectRepository projectRepository,
+            TimesheetEntryRepository timesheetEntryRepository,
+            TimesheetHourSplitService timesheetHourSplitService
     ) {
         this.appUserRepository = appUserRepository;
+        this.projectRepository = projectRepository;
         this.timesheetEntryRepository = timesheetEntryRepository;
+        this.timesheetHourSplitService = timesheetHourSplitService;
     }
 
     @Transactional(readOnly = true)
     public EmployeeDashboardResponse dashboard(Authentication authentication) {
         AppUser employee = requireEmployee(authentication);
         List<TimesheetEntry> entries = timesheetEntryRepository.findForEmployee(employee.getId());
-        List<ProjectResponse> projects = activeProjects(employee);
+        Map<Long, HourSplit> splits = timesheetHourSplitService.split(entries);
+        List<ProjectResponse> projects = activeProjects();
         return new EmployeeDashboardResponse(
                 toEmployee(employee, projects),
                 projects,
-                summarize(entries),
+                summarize(entries, splits),
                 recentActivity(entries),
-                entries.stream().map(this::toTimesheet).toList()
+                entries.stream().map(entry -> toTimesheet(entry, splits)).toList()
         );
     }
 
     @Transactional
-    public TimesheetResponse submit(Authentication authentication, TimesheetSubmitRequest request) {
+    public List<TimesheetResponse> submit(Authentication authentication, List<TimesheetSubmitRequest> requests) {
+        if (requests == null || requests.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add at least one project.");
+        }
+
         AppUser employee = requireEmployee(authentication);
-        if (request.workDate().isAfter(LocalDate.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Work date cannot be in the future.");
+        Map<LocalDate, BigDecimal> dayTotals = new HashMap<>();
+        List<TimesheetEntry> saved = new ArrayList<>();
+
+        for (TimesheetSubmitRequest request : requests) {
+            if (request.workDate().isAfter(LocalDate.now())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Work date cannot be in the future.");
+            }
+
+            Project project = projectRepository.findById(request.projectId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Select an active entity."
+                    ));
+            if (!project.isActive()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That entity is no longer active.");
+            }
+
+            BigDecimal requestedHours = request.hours().setScale(2, RoundingMode.HALF_UP);
+            if (requestedHours.compareTo(TimesheetHourSplitService.MIN_HOURS) < 0
+                    || requestedHours.compareTo(TimesheetHourSplitService.DAILY_MAX_HOURS) > 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter working hours between 0.25 and 24.");
+            }
+
+            BigDecimal alreadyBooked = dayTotals.computeIfAbsent(request.workDate(), workDate ->
+                    timesheetEntryRepository.findActiveForEmployeeOnDate(
+                                    employee.getId(),
+                                    workDate,
+                                    TimesheetStatus.REJECTED
+                            ).stream()
+                            .map(TimesheetEntry::getHours)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add)
+            );
+            BigDecimal nextTotal = alreadyBooked.add(requestedHours);
+            if (nextTotal.compareTo(TimesheetHourSplitService.DAILY_MAX_HOURS) > 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A day cannot exceed 24 working hours.");
+            }
+            dayTotals.put(request.workDate(), nextTotal);
+
+            TimesheetEntry entry = new TimesheetEntry();
+            entry.setEmployee(employee);
+            entry.setProject(project);
+            entry.setWorkDate(request.workDate());
+            entry.setHours(requestedHours);
+            entry.setWorkDescription(request.workDescription().trim());
+            entry.setStatus(TimesheetStatus.SUBMITTED);
+            saved.add(timesheetEntryRepository.save(entry));
         }
 
-        Project project = employee.getAssignedProjects().stream()
-                .filter(item -> item.getId().equals(request.projectId()))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Select a project assigned to your account."
-                ));
-        if (!project.isActive()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That project is no longer active.");
-        }
-
-        int start = request.startMinute();
-        int end = request.endMinute();
-        if (start % 30 != 0 || end % 30 != 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose times in 30-minute steps.");
-        }
-        if (end <= start) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be later than the start time.");
-        }
-
-        BigDecimal requestedHours = hoursBetween(start, end);
-        List<TimesheetEntry> sameDay = timesheetEntryRepository.findActiveForEmployeeOnDate(
-                employee.getId(),
-                request.workDate(),
-                TimesheetStatus.REJECTED
-        );
-        BigDecimal alreadyBooked = sameDay.stream()
-                .map(TimesheetEntry::getHours)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (alreadyBooked.add(requestedHours).compareTo(new BigDecimal("12.00")) > 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A day cannot exceed 12 working hours.");
-        }
-        boolean overlaps = sameDay.stream().anyMatch(entry -> overlaps(start, end, entry.getStartMinute(), entry.getEndMinute()));
-        if (overlaps) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "That time is already used on this day. Choose a different range.");
-        }
-
-        TimesheetEntry entry = new TimesheetEntry();
-        entry.setEmployee(employee);
-        entry.setProject(project);
-        entry.setWorkDate(request.workDate());
-        entry.setStartMinute(start);
-        entry.setEndMinute(end);
-        entry.setHours(requestedHours);
-        entry.setWorkDescription(request.workDescription().trim());
-        entry.setStatus(TimesheetStatus.SUBMITTED);
-        return toTimesheet(timesheetEntryRepository.save(entry));
+        List<TimesheetEntry> employeeEntries = timesheetEntryRepository.findForEmployee(employee.getId());
+        timesheetHourSplitService.apply(employeeEntries);
+        timesheetEntryRepository.saveAll(employeeEntries);
+        Map<Long, HourSplit> splits = timesheetHourSplitService.split(employeeEntries);
+        return saved.stream().map(entry -> toTimesheet(entry, splits)).toList();
     }
 
     @Transactional
@@ -117,7 +135,7 @@ public class EmployeePortalService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a valid phone number.");
         }
         employee.setPhone(phone.isEmpty() ? null : phone);
-        return toEmployee(employee, activeProjects(employee));
+        return toEmployee(employee, activeProjects());
     }
 
     private AppUser requireEmployee(Authentication authentication) {
@@ -128,23 +146,38 @@ public class EmployeePortalService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your session expired. Please login again."));
     }
 
-    private List<ProjectResponse> activeProjects(AppUser employee) {
-        return employee.getAssignedProjects().stream()
-                .filter(Project::isActive)
-                .sorted(Comparator.comparing(Project::getName, String.CASE_INSENSITIVE_ORDER))
+    private List<ProjectResponse> activeProjects() {
+        return projectRepository.findByActiveTrueOrderByNameAsc().stream()
                 .map(this::toProject)
                 .toList();
     }
 
-    private HoursSummaryResponse summarize(List<TimesheetEntry> entries) {
+    private HoursSummaryResponse summarize(List<TimesheetEntry> entries, Map<Long, HourSplit> splits) {
         BigDecimal pending = sum(entries, TimesheetStatus.SUBMITTED);
         BigDecimal approved = sum(entries, TimesheetStatus.APPROVED);
         BigDecimal rejected = sum(entries, TimesheetStatus.REJECTED);
+        LocalDate currentWeek = timesheetHourSplitService.weekStart(LocalDate.now());
+        BigDecimal weekRegular = BigDecimal.ZERO;
+        BigDecimal weekExtra = BigDecimal.ZERO;
+        BigDecimal bonus = BigDecimal.ZERO;
+        for (TimesheetEntry entry : entries) {
+            HourSplit split = timesheetHourSplitService.splitFor(entry, splits);
+            if (timesheetHourSplitService.weekStart(entry.getWorkDate()).equals(currentWeek)) {
+                weekRegular = weekRegular.add(split.regularHours());
+                weekExtra = weekExtra.add(split.extraHours());
+            }
+            if (entry.getStatus() == TimesheetStatus.APPROVED) {
+                bonus = bonus.add(split.extraHours());
+            }
+        }
         return new HoursSummaryResponse(
                 pending.add(approved).add(rejected),
                 pending,
                 approved,
                 rejected,
+                weekRegular,
+                weekExtra,
+                bonus,
                 entries.size()
         );
     }
@@ -176,18 +209,6 @@ public class EmployeePortalService {
         };
     }
 
-    private BigDecimal hoursBetween(int startMinute, int endMinute) {
-        return BigDecimal.valueOf(endMinute - startMinute)
-                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-    }
-
-    private boolean overlaps(int start, int end, Integer existingStart, Integer existingEnd) {
-        if (existingStart == null || existingEnd == null) {
-            return false;
-        }
-        return start < existingEnd && existingStart < end;
-    }
-
     private String shiftLabel(TimesheetEntry entry) {
         if (entry.getStartMinute() == null || entry.getEndMinute() == null) {
             return entry.getHours() + " hours";
@@ -208,6 +229,8 @@ public class EmployeePortalService {
         return new EmployeeResponse(
                 employee.getId(),
                 employee.getEmployeeCode(),
+                employee.getFirstName(),
+                employee.getLastName(),
                 employee.getFullName(),
                 employee.getEmail(),
                 employee.getUsername(),
@@ -228,7 +251,8 @@ public class EmployeePortalService {
         );
     }
 
-    private TimesheetResponse toTimesheet(TimesheetEntry entry) {
+    private TimesheetResponse toTimesheet(TimesheetEntry entry, Map<Long, HourSplit> splits) {
+        HourSplit split = timesheetHourSplitService.splitFor(entry, splits);
         return new TimesheetResponse(
                 entry.getId(),
                 entry.getEmployee().getId(),
@@ -241,6 +265,8 @@ public class EmployeePortalService {
                 entry.getStartMinute(),
                 entry.getEndMinute(),
                 entry.getHours(),
+                split.regularHours(),
+                split.extraHours(),
                 entry.getWorkDescription(),
                 entry.getStatus().name(),
                 entry.getSubmittedAt(),

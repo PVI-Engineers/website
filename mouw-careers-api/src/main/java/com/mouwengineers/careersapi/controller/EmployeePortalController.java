@@ -7,6 +7,7 @@ import com.mouwengineering.careersapi.dto.portal.TimesheetResponse;
 import com.mouwengineering.careersapi.dto.portal.TimesheetSubmitRequest;
 import com.mouwengineering.careersapi.service.EmployeePortalService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -51,10 +52,10 @@ public class EmployeePortalController {
 
     @PostMapping("/timesheets")
     @ResponseStatus(HttpStatus.CREATED)
-    public TimesheetResponse submitTimesheet(
+    public List<TimesheetResponse> submitTimesheet(
             Authentication authentication,
-            @Valid @RequestBody TimesheetSubmitRequest request
+            @RequestBody List<@Valid TimesheetSubmitRequest> requests
     ) {
-        return employeePortalService.submit(authentication, request);
+        return employeePortalService.submit(authentication, requests);
     }
 }

@@ -18,7 +18,7 @@ const dashboard = ref(null)
 const section = ref('dashboard')
 const phone = ref('')
 const passwordForm = ref({ currentPassword: '', newPassword: '', confirmPassword: '' })
-const form = ref(emptyForm())
+const rows = ref([emptyRow()])
 
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: 'mdi-view-dashboard-outline' },
@@ -33,42 +33,13 @@ const timesheets = computed(() => dashboard.value?.timesheets || [])
 const summary = computed(() => dashboard.value?.summary || {})
 const profile = computed(() => dashboard.value?.profile || {})
 const today = new Date().toISOString().slice(0, 10)
-const startOptions = Array.from({ length: 48 }, (_, index) => {
-  const value = index * 30
-  return { title: formatClock(value), value }
-})
-const endOptions = [...startOptions.slice(1), { title: '12:00 AM', value: 1440 }]
 
-const bookedEntries = computed(() =>
-  timesheets.value.filter(
-    (entry) => entry.workDate === form.value.workDate && entry.status !== 'REJECTED',
-  ),
-)
-const bookedHours = computed(() =>
-  bookedEntries.value.reduce((sum, entry) => sum + Number(entry.hours || 0), 0),
-)
-const selectedHours = computed(() => {
-  const [start, end] = form.value.timeRange
-  return Math.max(0, (end - start) / 60)
-})
-const remainingHours = computed(() => Math.max(0, 12 - bookedHours.value))
-const selectionOverlaps = computed(() => {
-  const [start, end] = form.value.timeRange
-  return bookedEntries.value.some(
-    (entry) =>
-      entry.startMinute != null &&
-      entry.endMinute != null &&
-      start < entry.endMinute &&
-      entry.startMinute < end,
-  )
-})
-
-function emptyForm() {
+function emptyRow() {
   return {
     projectId: null,
     workDate: new Date().toISOString().slice(0, 10),
-    timeRange: [540, 660],
-    workDescription: '',
+    hours: '',
+    comments: '',
   }
 }
 
@@ -105,27 +76,54 @@ function formatDateTime(value) {
   return new Date(value).toLocaleString()
 }
 
-function setStart(value) {
-  const end = form.value.timeRange[1] <= value ? Math.min(1440, value + 120) : form.value.timeRange[1]
-  form.value.timeRange = [value, end]
-}
-
-function setEnd(value) {
-  const start = value <= form.value.timeRange[0] ? Math.max(0, value - 120) : form.value.timeRange[0]
-  form.value.timeRange = [start, value]
-}
-
 function hoursLabel(value) {
   const amount = Number(value || 0)
   return `${amount.toFixed(2)} hrs`
 }
 
-function trackStyle(start, end) {
-  if (start == null || end == null || end <= start) return { display: 'none' }
-  return {
-    left: `${(start / 1440) * 100}%`,
-    width: `${((end - start) / 1440) * 100}%`,
+function weekStart(dateValue) {
+  const [year, month, day] = String(dateValue).split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  const weekday = date.getDay()
+  const offset = weekday === 0 ? -6 : 1 - weekday
+  date.setDate(date.getDate() + offset)
+  const startYear = date.getFullYear()
+  const startMonth = String(date.getMonth() + 1).padStart(2, '0')
+  const startDay = String(date.getDate()).padStart(2, '0')
+  return `${startYear}-${startMonth}-${startDay}`
+}
+
+const currentWeekHours = computed(() => {
+  const start = weekStart(rows.value[0]?.workDate || today)
+  let total = 0
+  for (const entry of timesheets.value) {
+    if (entry.status === 'REJECTED') continue
+    if (weekStart(entry.workDate) !== start) continue
+    total += Number(entry.hours || 0)
   }
+  for (const row of rows.value) {
+    if (!row.workDate || weekStart(row.workDate) !== start) continue
+    const hours = Number(row.hours)
+    if (Number.isFinite(hours) && hours > 0) total += hours
+  }
+  return {
+    total,
+    regular: Math.min(total, 40),
+    extra: Math.max(total - 40, 0),
+  }
+})
+
+function addRow() {
+  const previous = rows.value[rows.value.length - 1]
+  rows.value.push({
+    ...emptyRow(),
+    workDate: previous?.workDate || today,
+  })
+}
+
+function removeRow(index) {
+  if (rows.value.length === 1) return
+  rows.value.splice(index, 1)
 }
 
 function statusColor(status) {
@@ -140,8 +138,10 @@ async function loadDashboard() {
   try {
     dashboard.value = await fetchEmployeeDashboard()
     phone.value = dashboard.value?.profile?.phone || ''
-    if (!form.value.projectId && projects.value.length === 1) {
-      form.value.projectId = projects.value[0].id
+    if (projects.value.length === 1) {
+      rows.value.forEach((row) => {
+        if (!row.projectId) row.projectId = projects.value[0].id
+      })
     }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Unable to load the employee portal.'
@@ -153,43 +153,50 @@ async function loadDashboard() {
 async function onSubmit() {
   successMessage.value = ''
   errorMessage.value = ''
-  const [startMinute, endMinute] = form.value.timeRange
-  if (!form.value.projectId) {
-    errorMessage.value = 'Select one of your assigned projects.'
-    return
+
+  const dayTotals = {}
+  for (const entry of timesheets.value) {
+    if (entry.status === 'REJECTED') continue
+    dayTotals[entry.workDate] = (dayTotals[entry.workDate] || 0) + Number(entry.hours || 0)
   }
-  if (!form.value.workDate || form.value.workDate > today) {
-    errorMessage.value = 'Choose today or an earlier work date.'
-    return
-  }
-  if (endMinute <= startMinute) {
-    errorMessage.value = 'End time must be later than the start time.'
-    return
-  }
-  if (selectionOverlaps.value) {
-    errorMessage.value = 'That time is already used on this day. Choose a different range.'
-    return
-  }
-  if (bookedHours.value + selectedHours.value > 12) {
-    errorMessage.value = 'A day cannot exceed 12 working hours.'
-    return
-  }
-  if (form.value.workDescription.trim().length < 10) {
-    errorMessage.value = 'Describe the work in at least 10 characters.'
-    return
+
+  for (const row of rows.value) {
+    if (!row.projectId) {
+      errorMessage.value = 'Select an entity for each row.'
+      return
+    }
+    if (!row.workDate || row.workDate > today) {
+      errorMessage.value = 'Choose today or an earlier work date.'
+      return
+    }
+    const hours = Number(row.hours)
+    if (!Number.isFinite(hours) || hours < 0.25 || hours > 24) {
+      errorMessage.value = 'Enter working hours between 0.25 and 24.'
+      return
+    }
+    if (!row.comments.trim()) {
+      errorMessage.value = 'Add a comment for each entity.'
+      return
+    }
+    dayTotals[row.workDate] = (dayTotals[row.workDate] || 0) + hours
+    if (dayTotals[row.workDate] > 24) {
+      errorMessage.value = 'A day cannot exceed 24 working hours.'
+      return
+    }
   }
 
   saving.value = true
   try {
-    await submitEmployeeTimesheet({
-      projectId: form.value.projectId,
-      workDate: form.value.workDate,
-      startMinute,
-      endMinute,
-      workDescription: form.value.workDescription.trim(),
-    })
+    await submitEmployeeTimesheet(
+      rows.value.map((row) => ({
+        projectId: row.projectId,
+        workDate: row.workDate,
+        hours: Number(row.hours),
+        workDescription: row.comments.trim(),
+      })),
+    )
     successMessage.value = 'Timesheet submitted for review.'
-    form.value = emptyForm()
+    rows.value = [emptyRow()]
     await loadDashboard()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Unable to submit the timesheet.'
@@ -267,6 +274,24 @@ onMounted(loadDashboard)
           </v-col>
           <v-col cols="12" sm="6" lg="3">
             <v-card class="glass-card pa-5">
+              <p class="mini-kicker">This week regular</p>
+              <p class="metric mt-2">{{ hoursLabel(summary.weekRegularHours) }}</p>
+            </v-card>
+          </v-col>
+          <v-col cols="12" sm="6" lg="3">
+            <v-card class="glass-card pa-5">
+              <p class="mini-kicker">This week extra</p>
+              <p class="metric mt-2">{{ hoursLabel(summary.weekExtraHours) }}</p>
+            </v-card>
+          </v-col>
+          <v-col cols="12" sm="6" lg="3">
+            <v-card class="glass-card pa-5">
+              <p class="mini-kicker">Bonus hours</p>
+              <p class="metric mt-2">{{ hoursLabel(summary.bonusHours) }}</p>
+            </v-card>
+          </v-col>
+          <v-col cols="12" sm="6" lg="3">
+            <v-card class="glass-card pa-5">
               <p class="mini-kicker">Pending review</p>
               <p class="metric mt-2">{{ hoursLabel(summary.pendingHours) }}</p>
             </v-card>
@@ -275,12 +300,6 @@ onMounted(loadDashboard)
             <v-card class="glass-card pa-5">
               <p class="mini-kicker">Approved</p>
               <p class="metric mt-2">{{ hoursLabel(summary.approvedHours) }}</p>
-            </v-card>
-          </v-col>
-          <v-col cols="12" sm="6" lg="3">
-            <v-card class="glass-card pa-5">
-              <p class="mini-kicker">Assigned projects</p>
-              <p class="metric mt-2">{{ projects.length }}</p>
             </v-card>
           </v-col>
         </v-row>
@@ -350,106 +369,66 @@ onMounted(loadDashboard)
       </div>
 
       <v-card v-show="section === 'projects'" class="glass-card pa-6">
-        <p class="mini-kicker">Assigned projects</p>
+        <p class="mini-kicker">Active entities</p>
         <p v-if="projects.length === 0" class="page-copy">
-          No projects are assigned yet. An administrator needs to assign your projects before you can submit time.
+          No active entities are available yet. An administrator needs to create an entity before you can submit time.
         </p>
         <div v-else class="d-flex flex-column ga-3 mt-4">
           <div v-for="project in projects" :key="project.id" class="project-row">
             <p class="meta-value">{{ project.name }}</p>
-            <p class="meta-label mt-1">{{ project.code }}</p>
-            <p class="project-copy">{{ project.description || 'Active project assignment' }}</p>
+            <p class="project-copy">{{ project.description || 'Active entity' }}</p>
           </div>
         </div>
       </v-card>
 
       <v-card v-show="section === 'timesheet'" class="glass-card pa-6">
         <p class="mini-kicker">Submit timesheet</p>
+        <p class="page-copy">
+          A day can include up to 24 hours. The first 40 hours in a Monday to Sunday week are regular work. Hours past 40 are extra hours for bonus.
+        </p>
+        <p class="week-hours mt-3">
+          Selected week: {{ hoursLabel(currentWeekHours.regular) }} regular, {{ hoursLabel(currentWeekHours.extra) }} extra for bonus.
+        </p>
         <v-form class="mt-4" @submit.prevent="onSubmit">
-          <v-select
-            v-model="form.projectId"
-            class="mb-3"
-            :items="projects"
-            item-title="name"
-            item-value="id"
-            label="Assigned project"
-            :disabled="projects.length === 0"
-            no-data-text="No assigned projects"
-          />
-          <v-text-field v-model="form.workDate" class="mb-3" label="Work date" type="date" :max="today" />
-          <v-row dense>
-            <v-col cols="12" sm="6">
-              <v-select
-                :model-value="form.timeRange[0]"
-                :items="startOptions"
-                item-title="title"
-                item-value="value"
-                label="Start time"
-                @update:model-value="setStart"
-              />
-            </v-col>
-            <v-col cols="12" sm="6">
-              <v-select
-                :model-value="form.timeRange[1]"
-                :items="endOptions.filter((option) => option.value > form.timeRange[0])"
-                item-title="title"
-                item-value="value"
-                label="End time"
-                @update:model-value="setEnd"
-              />
-            </v-col>
-          </v-row>
-          <div class="time-slider">
-            <v-range-slider
-              v-model="form.timeRange"
-              color="primary"
-              :max="1440"
-              :min="0"
-              :step="30"
-              thumb-label="always"
+          <div v-for="(row, index) in rows" :key="index" class="timesheet-row">
+            <v-select
+              v-model="row.projectId"
+              :items="projects"
+              item-title="name"
+              item-value="id"
+              label="Select an entity"
+              :disabled="projects.length === 0"
               hide-details
-            >
-              <template #thumb-label="{ modelValue }">
-                {{ formatClock(modelValue) }}
-              </template>
-            </v-range-slider>
-            <div class="day-scale">
-              <span>12 AM</span>
-              <span>6 AM</span>
-              <span>12 PM</span>
-              <span>6 PM</span>
-              <span>12 AM</span>
-            </div>
-            <div class="day-track" aria-hidden="true">
-              <span
-                v-for="entry in bookedEntries"
-                :key="`booked-${entry.id}`"
-                class="track-block booked"
-                :style="trackStyle(entry.startMinute, entry.endMinute)"
-              />
-              <span class="track-block selected" :style="trackStyle(form.timeRange[0], form.timeRange[1])" />
-            </div>
+              no-data-text="No active entities"
+            />
+            <v-text-field v-model="row.workDate" label="Work date" type="date" :max="today" hide-details />
+            <v-text-field
+              v-model="row.hours"
+              label="Working hours"
+              type="number"
+              min="0.25"
+              max="24"
+              step="0.25"
+              hide-details
+            />
+            <v-text-field v-model="row.comments" label="Comments" maxlength="2000" hide-details />
+            <v-btn
+              v-if="rows.length > 1"
+              class="row-remove"
+              icon="mdi-close"
+              variant="text"
+              aria-label="Remove this project row"
+              @click="removeRow(index)"
+            />
           </div>
-          <p class="page-copy">
-            Selected {{ formatClock(form.timeRange[0]) }} – {{ formatClock(form.timeRange[1]) }}
-            ({{ selectedHours.toFixed(2) }} hrs). {{ remainingHours.toFixed(2) }} hours still available on this day. Daily maximum is 12 hours.
-          </p>
-          <p v-if="bookedEntries.length" class="page-copy">
-            Already used:
-            <span v-for="entry in bookedEntries" :key="`used-${entry.id}`">
-              {{ formatShift(entry) }}{{ entry.projectName ? ` on ${entry.projectName}` : '' }}.
-            </span>
-          </p>
-          <p v-if="selectionOverlaps" class="page-copy overlap-note">This range overlaps time already submitted for the selected day.</p>
-          <v-textarea
-            v-model="form.workDescription"
-            class="mb-4"
-            label="Work status"
-            rows="4"
-            counter="2000"
-            placeholder="Describe the tasks completed on this project."
-          />
-          <v-btn :loading="saving" color="primary" type="submit" :disabled="projects.length === 0 || selectionOverlaps">Submit timesheet</v-btn>
+          <div class="timesheet-actions">
+            <v-btn color="secondary" variant="tonal" type="button" @click="addRow">
+              Add another project working hours
+            </v-btn>
+            <v-btn :loading="saving" color="primary" type="submit" :disabled="projects.length === 0">
+              Submit timesheet
+            </v-btn>
+          </div>
         </v-form>
       </v-card>
 
@@ -463,6 +442,8 @@ onMounted(loadDashboard)
                 <th>Date</th>
                 <th>Project</th>
                 <th>Time worked</th>
+                <th>Regular hours</th>
+                <th>Extra hours</th>
                 <th>Work status</th>
                 <th>Review</th>
               </tr>
@@ -472,6 +453,8 @@ onMounted(loadDashboard)
                 <td>{{ formatDate(entry.workDate) }}</td>
                 <td>{{ entry.projectName }}<br /><span class="meta-label">{{ entry.projectCode }}</span></td>
                 <td>{{ formatShift(entry) }}</td>
+                <td>{{ hoursLabel(entry.regularHours) }}</td>
+                <td>{{ hoursLabel(entry.extraHours) }}</td>
                 <td class="message-cell">{{ entry.workDescription }}</td>
                 <td>
                   <v-chip :color="statusColor(entry.status)" size="small" variant="tonal">{{ entry.status }}</v-chip>
@@ -558,7 +541,7 @@ onMounted(loadDashboard)
 
 .transparent-table {
   background: transparent;
-  min-width: 720px;
+  min-width: 920px;
 }
 
 .transparent-table :deep(th),
@@ -572,42 +555,40 @@ onMounted(loadDashboard)
   white-space: pre-line;
 }
 
-.time-slider {
-  margin: 8px 8px 18px;
+.timesheet-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.3fr) minmax(140px, 0.9fr) minmax(120px, 0.7fr) minmax(180px, 1.5fr) auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 14px;
 }
 
-.day-scale {
+.row-remove {
+  margin-top: 4px;
+}
+
+.timesheet-actions {
   display: flex;
-  justify-content: space-between;
-  color: var(--text-kicker);
-  font-size: 0.72rem;
-}
-
-.day-track {
-  position: relative;
-  height: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 8px;
-  border-radius: 999px;
-  background: rgba(31, 136, 229, 0.12);
-  overflow: hidden;
 }
 
-.track-block {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+.week-hours {
+  margin: 0;
+  color: var(--text-card-title);
+  font-weight: 600;
 }
 
-.track-block.booked {
-  background: #df5f70;
+@media (max-width: 1100px) {
+  .timesheet-row {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
-.track-block.selected {
-  background: #1f88e5;
-  opacity: 0.8;
-}
-
-.overlap-note {
-  color: #df5f70;
+@media (max-width: 700px) {
+  .timesheet-row {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

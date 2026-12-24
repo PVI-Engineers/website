@@ -9,4 +9,6 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     Optional<Project> findByCodeIgnoreCase(String code);
 
     List<Project> findAllByOrderByNameAsc();
+
+    List<Project> findByActiveTrueOrderByNameAsc();
 }

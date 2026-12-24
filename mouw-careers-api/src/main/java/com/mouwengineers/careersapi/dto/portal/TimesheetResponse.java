@@ -16,6 +16,8 @@ public record TimesheetResponse(
         Integer startMinute,
         Integer endMinute,
         BigDecimal hours,
+        BigDecimal regularHours,
+        BigDecimal extraHours,
         String workDescription,
         String status,
         LocalDateTime submittedAt,

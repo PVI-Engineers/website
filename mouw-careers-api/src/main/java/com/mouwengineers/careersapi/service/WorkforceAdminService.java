@@ -14,11 +14,13 @@ import com.mouwengineering.careersapi.model.UserRole;
 import com.mouwengineering.careersapi.repository.AppUserRepository;
 import com.mouwengineering.careersapi.repository.ProjectRepository;
 import com.mouwengineering.careersapi.repository.TimesheetEntryRepository;
+import com.mouwengineering.careersapi.service.TimesheetHourSplitService.HourSplit;
 import java.time.LocalDateTime;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -34,17 +36,20 @@ public class WorkforceAdminService {
     private final ProjectRepository projectRepository;
     private final TimesheetEntryRepository timesheetEntryRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TimesheetHourSplitService timesheetHourSplitService;
 
     public WorkforceAdminService(
             AppUserRepository appUserRepository,
             ProjectRepository projectRepository,
             TimesheetEntryRepository timesheetEntryRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            TimesheetHourSplitService timesheetHourSplitService
     ) {
         this.appUserRepository = appUserRepository;
         this.projectRepository = projectRepository;
         this.timesheetEntryRepository = timesheetEntryRepository;
         this.passwordEncoder = passwordEncoder;
+        this.timesheetHourSplitService = timesheetHourSplitService;
     }
 
     @Transactional(readOnly = true)
@@ -54,12 +59,9 @@ public class WorkforceAdminService {
 
     @Transactional
     public ProjectResponse createProject(ProjectRequest request) {
-        String code = normalizeCode(request.code());
-        if (projectRepository.findByCodeIgnoreCase(code).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A project with that code already exists.");
-        }
+        String code = uniqueProjectCode(request.name(), request.code(), null);
         Project project = new Project();
-        applyProject(project, request, code, true);
+        applyProject(project, request, code, request.active() == null || request.active());
         return toProject(projectRepository.save(project));
     }
 
@@ -67,12 +69,8 @@ public class WorkforceAdminService {
     public ProjectResponse updateProject(Long id, ProjectRequest request) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found."));
-        String code = normalizeCode(request.code());
-        projectRepository.findByCodeIgnoreCase(code)
-                .filter(existing -> !existing.getId().equals(project.getId()))
-                .ifPresent(existing -> {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "A project with that code already exists.");
-                });
+        String requestedCode = request.code() == null || request.code().isBlank() ? project.getCode() : request.code();
+        String code = uniqueProjectCode(request.name(), requestedCode, project.getId());
         boolean active = request.active() == null ? project.isActive() : request.active();
         applyProject(project, request, code, active);
         return toProject(project);
@@ -94,20 +92,18 @@ public class WorkforceAdminService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be at least 8 characters.");
         }
         String email = request.email().trim().toLowerCase(Locale.ROOT);
-        String employeeCode = request.employeeCode().trim();
         if (appUserRepository.existsByEmailIgnoreCase(email) || appUserRepository.findByUsernameIgnoreCase(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with that email already exists.");
-        }
-        if (appUserRepository.existsByEmployeeCodeIgnoreCase(employeeCode)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "That employee ID is already in use.");
         }
 
         AppUser employee = new AppUser();
         employee.setUsername(email);
         employee.setPasswordHash(passwordEncoder.encode(password));
         employee.setRoles(Set.of(UserRole.EMPLOYEE));
-        applyEmployee(employee, request, email, employeeCode);
-        return toEmployee(appUserRepository.save(employee));
+        applyEmployee(employee, request, email);
+        AppUser saved = appUserRepository.save(employee);
+        saved.setEmployeeCode(nextEmployeeCode(saved.getId()));
+        return toEmployee(saved);
     }
 
     @Transactional
@@ -116,7 +112,6 @@ public class WorkforceAdminService {
                 .filter(this::isManagedEmployee)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found."));
         String email = request.email().trim().toLowerCase(Locale.ROOT);
-        String employeeCode = request.employeeCode().trim();
         if (!email.equalsIgnoreCase(employee.getEmail())) {
             boolean emailTaken = appUserRepository.findByEmailIgnoreCase(email)
                     .filter(existing -> !existing.getId().equals(employee.getId()))
@@ -126,11 +121,6 @@ public class WorkforceAdminService {
                     .isPresent();
             if (emailTaken || usernameTaken) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with that email already exists.");
-            }
-        }
-        if (employee.getEmployeeCode() == null || !employeeCode.equalsIgnoreCase(employee.getEmployeeCode())) {
-            if (appUserRepository.existsByEmployeeCodeIgnoreCase(employeeCode)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "That employee ID is already in use.");
             }
         }
         String password = request.password() == null ? "" : request.password().trim();
@@ -143,13 +133,18 @@ public class WorkforceAdminService {
         if (employee.getUsername() != null && employee.getUsername().equalsIgnoreCase(employee.getEmail())) {
             employee.setUsername(email);
         }
-        applyEmployee(employee, request, email, employeeCode);
+        applyEmployee(employee, request, email);
+        if (employee.getEmployeeCode() == null || employee.getEmployeeCode().isBlank()) {
+            employee.setEmployeeCode(nextEmployeeCode(employee.getId()));
+        }
         return toEmployee(employee);
     }
 
     @Transactional(readOnly = true)
     public List<TimesheetResponse> listTimesheets() {
-        return timesheetEntryRepository.findAllDetailed().stream().map(this::toTimesheet).toList();
+        List<TimesheetEntry> entries = timesheetEntryRepository.findAllDetailed();
+        Map<Long, HourSplit> splits = timesheetHourSplitService.split(entries);
+        return entries.stream().map(entry -> toTimesheet(entry, splits)).toList();
     }
 
     @Transactional
@@ -170,34 +165,65 @@ public class WorkforceAdminService {
         entry.setReviewNote(note.isEmpty() ? null : note);
         entry.setReviewedAt(LocalDateTime.now());
         entry.setReviewedBy(reviewer);
-        return toTimesheet(entry);
+        List<TimesheetEntry> employeeEntries = timesheetEntryRepository.findForEmployee(entry.getEmployee().getId());
+        timesheetHourSplitService.apply(employeeEntries);
+        timesheetEntryRepository.saveAll(employeeEntries);
+        Map<Long, HourSplit> splits = timesheetHourSplitService.split(employeeEntries);
+        return toTimesheet(entry, splits);
     }
 
     private void applyProject(Project project, ProjectRequest request, String code, boolean active) {
         project.setName(request.name().trim());
         project.setCode(code);
-        String description = request.description() == null ? "" : request.description().trim();
-        project.setDescription(description.isEmpty() ? null : description);
+        if (request.description() != null) {
+            String description = request.description().trim();
+            project.setDescription(description.isEmpty() ? null : description);
+        }
         project.setActive(active);
     }
 
-    private void applyEmployee(AppUser employee, EmployeeWriteRequest request, String email, String employeeCode) {
-        employee.setFullName(request.fullName().trim());
+    private void applyEmployee(AppUser employee, EmployeeWriteRequest request, String email) {
+        String firstName = request.firstName().trim();
+        String lastName = request.lastName().trim();
+        employee.setFirstName(firstName);
+        employee.setLastName(lastName);
+        employee.setFullName((firstName + " " + lastName).trim());
         employee.setEmail(email);
-        employee.setEmployeeCode(employeeCode);
         employee.setDesignation(request.designation().trim());
-        employee.setDepartment(request.department().trim());
-        employee.getAssignedProjects().clear();
-        employee.getAssignedProjects().addAll(resolveProjects(request.projectIds()));
     }
 
-    private List<Project> resolveProjects(List<Long> projectIds) {
-        Set<Long> uniqueIds = new HashSet<>(projectIds);
-        List<Project> projects = projectRepository.findAllById(uniqueIds);
-        if (projects.size() != uniqueIds.size()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "One or more selected projects do not exist.");
+    private String uniqueProjectCode(String name, String requestedCode, Long currentId) {
+        String base = requestedCode == null || requestedCode.isBlank()
+                ? slugCode(name)
+                : normalizeCode(requestedCode);
+        String candidate = base;
+        int suffix = 2;
+        while (true) {
+            Optional<Project> existing = projectRepository.findByCodeIgnoreCase(candidate);
+            if (existing.isEmpty() || (currentId != null && existing.get().getId().equals(currentId))) {
+                return candidate;
+            }
+            String suffixText = "-" + suffix;
+            int maxBase = Math.max(1, 40 - suffixText.length());
+            candidate = base.substring(0, Math.min(base.length(), maxBase)) + suffixText;
+            suffix++;
         }
-        return projects;
+    }
+
+    private String slugCode(String name) {
+        String slug = name.trim().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "-").replaceAll("(^-|-$)", "");
+        if (slug.isBlank()) {
+            slug = "ENTITY";
+        }
+        return slug.length() > 40 ? slug.substring(0, 40) : slug;
+    }
+
+    private String nextEmployeeCode(Long id) {
+        String code = "EMP-" + id;
+        if (appUserRepository.existsByEmployeeCodeIgnoreCase(code)) {
+            return "EMP-" + id + "-" + System.currentTimeMillis();
+        }
+        return code;
     }
 
     private boolean isManagedEmployee(AppUser user) {
@@ -240,6 +266,8 @@ public class WorkforceAdminService {
         return new EmployeeResponse(
                 employee.getId(),
                 employee.getEmployeeCode(),
+                firstNameOf(employee),
+                lastNameOf(employee),
                 employee.getFullName(),
                 employee.getEmail(),
                 employee.getUsername(),
@@ -250,7 +278,26 @@ public class WorkforceAdminService {
         );
     }
 
-    private TimesheetResponse toTimesheet(TimesheetEntry entry) {
+    private String firstNameOf(AppUser employee) {
+        if (employee.getFirstName() != null && !employee.getFirstName().isBlank()) {
+            return employee.getFirstName();
+        }
+        String fullName = employee.getFullName() == null ? "" : employee.getFullName().trim();
+        int space = fullName.indexOf(' ');
+        return space < 0 ? fullName : fullName.substring(0, space);
+    }
+
+    private String lastNameOf(AppUser employee) {
+        if (employee.getLastName() != null && !employee.getLastName().isBlank()) {
+            return employee.getLastName();
+        }
+        String fullName = employee.getFullName() == null ? "" : employee.getFullName().trim();
+        int space = fullName.indexOf(' ');
+        return space < 0 ? "" : fullName.substring(space + 1).trim();
+    }
+
+    private TimesheetResponse toTimesheet(TimesheetEntry entry, Map<Long, HourSplit> splits) {
+        HourSplit split = timesheetHourSplitService.splitFor(entry, splits);
         return new TimesheetResponse(
                 entry.getId(),
                 entry.getEmployee().getId(),
@@ -263,6 +310,8 @@ public class WorkforceAdminService {
                 entry.getStartMinute(),
                 entry.getEndMinute(),
                 entry.getHours(),
+                split.regularHours(),
+                split.extraHours(),
                 entry.getWorkDescription(),
                 entry.getStatus().name(),
                 entry.getSubmittedAt(),

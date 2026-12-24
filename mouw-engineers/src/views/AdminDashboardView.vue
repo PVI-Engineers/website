@@ -47,17 +47,20 @@ const userCount = computed(() => users.value.length)
 const applicationCount = computed(() => applications.value.length)
 const contactInquiryCount = computed(() => contactInquiries.value.length)
 const pendingTimesheets = computed(() => timesheets.value.filter((entry) => entry.status === 'SUBMITTED').length)
+const bonusHours = computed(() =>
+  timesheets.value
+    .filter((entry) => entry.status === 'APPROVED')
+    .reduce((total, entry) => total + Number(entry.extraHours || 0), 0),
+)
 
 function emptyEmployeeForm() {
   return {
     id: null,
-    fullName: '',
-    employeeCode: '',
+    firstName: '',
+    lastName: '',
     email: '',
     designation: '',
-    department: '',
     password: '',
-    projectIds: [],
   }
 }
 
@@ -65,8 +68,6 @@ function emptyProjectForm() {
   return {
     id: null,
     name: '',
-    code: '',
-    description: '',
     active: true,
   }
 }
@@ -166,20 +167,28 @@ function statusColor(status) {
   return 'warning'
 }
 
-function projectNames(employee) {
-  return (employee.projects || []).map((project) => project.name).join(', ') || '-'
+function splitName(employee) {
+  const firstName = (employee.firstName || '').trim()
+  const lastName = (employee.lastName || '').trim()
+  if (firstName || lastName) {
+    return { firstName, lastName }
+  }
+  const parts = String(employee.fullName || '').trim().split(/\s+/).filter(Boolean)
+  return {
+    firstName: parts[0] || '',
+    lastName: parts.slice(1).join(' '),
+  }
 }
 
 function editEmployee(employee) {
+  const names = splitName(employee)
   employeeForm.value = {
     id: employee.id,
-    fullName: employee.fullName || '',
-    employeeCode: employee.employeeCode || '',
+    firstName: names.firstName,
+    lastName: names.lastName,
     email: employee.email || '',
     designation: employee.designation || '',
-    department: employee.department || '',
     password: '',
-    projectIds: (employee.projects || []).map((project) => project.id),
   }
   adminTab.value = 'employees'
 }
@@ -192,8 +201,6 @@ function editProject(project) {
   projectForm.value = {
     id: project.id,
     name: project.name,
-    code: project.code,
-    description: project.description || '',
     active: project.active,
   }
   adminTab.value = 'projects'
@@ -206,25 +213,27 @@ function resetProjectForm() {
 async function onSaveEmployee() {
   notice.value = ''
   errorMessage.value = ''
-  if (!employeeForm.value.projectIds.length) {
-    errorMessage.value = 'Assign at least one project before saving the employee.'
+  if (!employeeForm.value.firstName.trim() || !employeeForm.value.lastName.trim()) {
+    errorMessage.value = 'Enter the employee first name and last name.'
+    return
+  }
+  if (!employeeForm.value.email.trim() || !employeeForm.value.designation.trim()) {
+    errorMessage.value = 'Enter the employee email and designation.'
     return
   }
   if (!employeeForm.value.id && employeeForm.value.password.trim().length < 8) {
-    errorMessage.value = 'A new employee password must be at least 8 characters.'
+    errorMessage.value = 'A temporary password must be at least 8 characters.'
     return
   }
   employeeSaving.value = true
   try {
     await saveAdminEmployee(
       {
-        fullName: employeeForm.value.fullName.trim(),
-        employeeCode: employeeForm.value.employeeCode.trim(),
+        firstName: employeeForm.value.firstName.trim(),
+        lastName: employeeForm.value.lastName.trim(),
         email: employeeForm.value.email.trim(),
         designation: employeeForm.value.designation.trim(),
-        department: employeeForm.value.department.trim(),
         password: employeeForm.value.password,
-        projectIds: employeeForm.value.projectIds,
       },
       employeeForm.value.id,
     )
@@ -241,13 +250,15 @@ async function onSaveEmployee() {
 async function onSaveProject() {
   notice.value = ''
   errorMessage.value = ''
+  if (!projectForm.value.name.trim()) {
+    errorMessage.value = 'Enter the entity name.'
+    return
+  }
   projectSaving.value = true
   try {
     await saveAdminProject(
       {
         name: projectForm.value.name.trim(),
-        code: projectForm.value.code.trim(),
-        description: projectForm.value.description.trim(),
         active: projectForm.value.active,
       },
       projectForm.value.id,
@@ -291,7 +302,13 @@ async function onReview(decision) {
   }
 }
 
-onMounted(loadDashboard)
+onMounted(async () => {
+  resetEmployeeForm()
+  resetProjectForm()
+  await loadDashboard()
+  resetEmployeeForm()
+  resetProjectForm()
+})
 </script>
 
 <template>
@@ -355,6 +372,12 @@ onMounted(loadDashboard)
         <v-card class="glass-card pa-5">
           <p class="mini-kicker">Pending Timesheets</p>
           <p class="metric mt-2">{{ pendingTimesheets }}</p>
+        </v-card>
+      </v-col>
+      <v-col cols="12" sm="6" md="3">
+        <v-card class="glass-card pa-5">
+          <p class="mini-kicker">Bonus hours</p>
+          <p class="metric mt-2">{{ bonusHours.toFixed(2) }} hrs</p>
         </v-card>
       </v-col>
     </v-row>
@@ -452,28 +475,43 @@ onMounted(loadDashboard)
             <v-col cols="12" lg="5">
               <v-card class="glass-card pa-6">
                 <p class="mini-kicker">{{ employeeForm.id ? 'Update employee' : 'Create employee' }}</p>
-                <v-form class="mt-4" @submit.prevent="onSaveEmployee">
-                  <v-text-field v-model="employeeForm.fullName" class="mb-3" label="Full name" />
-                  <v-text-field v-model="employeeForm.employeeCode" class="mb-3" label="Employee ID" />
-                  <v-text-field v-model="employeeForm.email" class="mb-3" label="Email" type="email" />
-                  <v-text-field v-model="employeeForm.designation" class="mb-3" label="Designation" />
-                  <v-text-field v-model="employeeForm.department" class="mb-3" label="Department" />
+                <v-form class="mt-4" autocomplete="off" @submit.prevent="onSaveEmployee">
+                  <v-text-field
+                    v-model="employeeForm.firstName"
+                    class="mb-3"
+                    label="First name"
+                    name="employee-first-name"
+                    autocomplete="off"
+                  />
+                  <v-text-field
+                    v-model="employeeForm.lastName"
+                    class="mb-3"
+                    label="Last name"
+                    name="employee-last-name"
+                    autocomplete="off"
+                  />
+                  <v-text-field
+                    v-model="employeeForm.email"
+                    class="mb-3"
+                    label="Email id"
+                    type="email"
+                    name="employee-email-id"
+                    autocomplete="off"
+                  />
+                  <v-text-field
+                    v-model="employeeForm.designation"
+                    class="mb-3"
+                    label="Designation"
+                    name="employee-designation"
+                    autocomplete="off"
+                  />
                   <v-text-field
                     v-model="employeeForm.password"
-                    class="mb-3"
-                    :label="employeeForm.id ? 'New password (optional)' : 'Password'"
-                    type="password"
-                  />
-                  <v-select
-                    v-model="employeeForm.projectIds"
                     class="mb-4"
-                    :items="projects"
-                    item-title="name"
-                    item-value="id"
-                    label="Assigned projects"
-                    multiple
-                    chips
-                    closable-chips
+                    :label="employeeForm.id ? 'Temporary password (optional)' : 'Temporary password'"
+                    type="password"
+                    name="employee-temporary-password"
+                    autocomplete="new-password"
                   />
                   <div class="d-flex ga-2 flex-wrap">
                     <v-btn :loading="employeeSaving" color="primary" type="submit">
@@ -493,8 +531,8 @@ onMounted(loadDashboard)
                     <thead>
                       <tr>
                         <th>Employee</th>
-                        <th>Role</th>
-                        <th>Projects</th>
+                        <th>Designation</th>
+                        <th>Email id</th>
                         <th></th>
                       </tr>
                     </thead>
@@ -502,10 +540,10 @@ onMounted(loadDashboard)
                       <tr v-for="employee in employees" :key="employee.id">
                         <td>
                           {{ employee.fullName }}<br />
-                          <span class="meta-label">{{ employee.employeeCode || 'No ID' }} · {{ employee.email }}</span>
+                          <span class="meta-label">{{ employee.email }}</span>
                         </td>
-                        <td>{{ employee.designation || '-' }}<br /><span class="meta-label">{{ employee.department || '-' }}</span></td>
-                        <td>{{ projectNames(employee) }}</td>
+                        <td>{{ employee.designation || '-' }}</td>
+                        <td>{{ employee.email }}</td>
                         <td><v-btn size="small" variant="tonal" @click="editEmployee(employee)">Edit</v-btn></td>
                       </tr>
                     </tbody>
@@ -521,10 +559,14 @@ onMounted(loadDashboard)
             <v-col cols="12" md="5">
               <v-card class="glass-card pa-6">
                 <p class="mini-kicker">{{ projectForm.id ? 'Update project' : 'Create project' }}</p>
-                <v-form class="mt-4" @submit.prevent="onSaveProject">
-                  <v-text-field v-model="projectForm.name" class="mb-3" label="Project name" />
-                  <v-text-field v-model="projectForm.code" class="mb-3" label="Project code" />
-                  <v-textarea v-model="projectForm.description" class="mb-3" label="Description" rows="3" />
+                <v-form class="mt-4" autocomplete="off" @submit.prevent="onSaveProject">
+                  <v-text-field
+                    v-model="projectForm.name"
+                    class="mb-3"
+                    label="Entity name"
+                    name="entity-name"
+                    autocomplete="off"
+                  />
                   <v-switch v-model="projectForm.active" color="primary" label="Active" inset />
                   <div class="d-flex ga-2 flex-wrap">
                     <v-btn :loading="projectSaving" color="primary" type="submit">
@@ -538,19 +580,19 @@ onMounted(loadDashboard)
             <v-col cols="12" md="7">
               <v-card class="glass-card pa-6">
                 <p class="mini-kicker mb-3">Projects</p>
-                <p v-if="projects.length === 0" class="page-copy">Create a project before assigning it to an employee.</p>
+                <p v-if="projects.length === 0" class="page-copy">Create an entity before employees submit time.</p>
                 <div v-else class="table-scroll">
                   <v-table class="transparent-table">
                     <thead>
                       <tr>
-                        <th>Project</th>
+                        <th>Entity name</th>
                         <th>Status</th>
                         <th></th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr v-for="project in projects" :key="project.id">
-                        <td>{{ project.name }}<br /><span class="meta-label">{{ project.code }}</span></td>
+                        <td>{{ project.name }}</td>
                         <td>{{ project.active ? 'Active' : 'Inactive' }}</td>
                         <td><v-btn size="small" variant="tonal" @click="editProject(project)">Edit</v-btn></td>
                       </tr>
@@ -574,6 +616,8 @@ onMounted(loadDashboard)
                     <th>Project</th>
                     <th>Date</th>
                     <th>Time worked</th>
+                    <th>Regular hours</th>
+                    <th>Extra hours</th>
                     <th>Work status</th>
                     <th>Review</th>
                   </tr>
@@ -584,6 +628,8 @@ onMounted(loadDashboard)
                     <td>{{ entry.projectName }}</td>
                     <td>{{ entry.workDate }}</td>
                     <td>{{ formatShift(entry) }}</td>
+                    <td>{{ Number(entry.regularHours || 0).toFixed(2) }} hrs</td>
+                    <td>{{ Number(entry.extraHours || 0).toFixed(2) }} hrs</td>
                     <td class="message-cell">{{ entry.workDescription }}</td>
                     <td>
                       <v-chip :color="statusColor(entry.status)" size="small" variant="tonal">{{ entry.status }}</v-chip>
@@ -616,6 +662,10 @@ onMounted(loadDashboard)
           <div class="work-details mt-4">
             <p class="meta-label">Time worked</p>
             <p class="meta-value">{{ formatShift(reviewTarget) }}</p>
+            <p class="meta-label mt-3">Regular hours</p>
+            <p class="meta-value">{{ Number(reviewTarget?.regularHours || 0).toFixed(2) }} hrs</p>
+            <p class="meta-label mt-3">Extra hours for bonus</p>
+            <p class="meta-value">{{ Number(reviewTarget?.extraHours || 0).toFixed(2) }} hrs</p>
             <p class="meta-label mt-3">Work details</p>
             <p class="work-copy">{{ reviewTarget?.workDescription || 'No work description was submitted.' }}</p>
           </div>

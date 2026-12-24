@@ -7,6 +7,9 @@ public record HoursSummaryResponse(
         BigDecimal pendingHours,
         BigDecimal approvedHours,
         BigDecimal rejectedHours,
+        BigDecimal weekRegularHours,
+        BigDecimal weekExtraHours,
+        BigDecimal bonusHours,
         int entryCount
 ) {
 }

@@ -5,6 +5,8 @@ import java.util.List;
 public record EmployeeResponse(
         Long id,
         String employeeCode,
+        String firstName,
+        String lastName,
         String fullName,
         String email,
         String username,

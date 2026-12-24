@@ -35,6 +35,12 @@ public class AppUser {
     @Column(nullable = false, length = 255)
     private String passwordHash;
 
+    @Column(length = 60)
+    private String firstName;
+
+    @Column(length = 60)
+    private String lastName;
+
     @Column(nullable = false, length = 120)
     private String fullName;
 
@@ -95,6 +101,22 @@ public class AppUser {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
     }
 
     public String getFullName() {

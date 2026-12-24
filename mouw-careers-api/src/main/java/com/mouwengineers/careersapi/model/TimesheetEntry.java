@@ -42,6 +42,12 @@ public class TimesheetEntry {
     @Column(nullable = false, precision = 4, scale = 2)
     private BigDecimal hours;
 
+    @Column(precision = 4, scale = 2)
+    private BigDecimal regularHours;
+
+    @Column(precision = 4, scale = 2)
+    private BigDecimal extraHours;
+
     @Column(nullable = false, length = 2000)
     private String workDescription;
 
@@ -121,6 +127,22 @@ public class TimesheetEntry {
 
     public void setHours(BigDecimal hours) {
         this.hours = hours;
+    }
+
+    public BigDecimal getRegularHours() {
+        return regularHours;
+    }
+
+    public void setRegularHours(BigDecimal regularHours) {
+        this.regularHours = regularHours;
+    }
+
+    public BigDecimal getExtraHours() {
+        return extraHours;
+    }
+
+    public void setExtraHours(BigDecimal extraHours) {
+        this.extraHours = extraHours;
     }
 
     public String getWorkDescription() {
