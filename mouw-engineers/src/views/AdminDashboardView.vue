@@ -54,6 +54,12 @@ const deleteDialog = ref(false)
 const deleteTarget = ref(null)
 const exportLoading = ref('')
 const timesheetFilters = ref(emptyTimesheetFilters())
+const timesheetFolder = ref('review')
+const timesheetFolders = [
+  { id: 'review', label: 'Review', status: 'SUBMITTED' },
+  { id: 'approved', label: 'Approved', status: 'APPROVED' },
+  { id: 'rejected', label: 'Rejected', status: 'REJECTED' },
+]
 
 const userCount = computed(() => users.value.length)
 const applicationCount = computed(() => applications.value.length)
@@ -64,19 +70,37 @@ const bonusHours = computed(() =>
     .filter((entry) => entry.status === 'APPROVED')
     .reduce((total, entry) => total + Number(entry.extraHours || 0), 0),
 )
+const timesheetFilterEmployees = computed(() => {
+  const options = new Map()
+  for (const employee of employees.value) {
+    options.set(employee.id, {
+      id: employee.id,
+      name: employee.fullName || `${employee.firstName || ''} ${employee.lastName || ''}`.trim(),
+    })
+  }
+  for (const entry of timesheets.value) {
+    if (entry.employeeId && !options.has(entry.employeeId)) {
+      options.set(entry.employeeId, {
+        id: entry.employeeId,
+        name: entry.employeeName || `Employee ${entry.employeeId}`,
+      })
+    }
+  }
+  return [...options.values()].sort((left, right) => String(left.name).localeCompare(String(right.name)))
+})
+const folderTimesheets = computed(() => {
+  const folder = timesheetFolders.find((item) => item.id === timesheetFolder.value) || timesheetFolders[0]
+  return timesheets.value.filter((entry) => entry.status === folder.status)
+})
 const filteredTimesheets = computed(() => {
-  const employeeName = String(timesheetFilters.value.employeeName || '').trim().toLowerCase()
+  const employeeId = timesheetFilters.value.employeeId
   const projectId = timesheetFilters.value.projectId
   const workDate = timesheetFilters.value.workDate || ''
   const weekDate = timesheetFilters.value.weekDate || ''
   const selectedWeek = weekDate ? weekStart(weekDate) : ''
-  return timesheets.value.filter((entry) => {
-    if (employeeName) {
-      const name = String(entry.employeeName || '').toLowerCase()
-      const code = String(entry.employeeCode || '').toLowerCase()
-      if (!name.includes(employeeName) && !code.includes(employeeName)) {
-        return false
-      }
+  return folderTimesheets.value.filter((entry) => {
+    if (employeeId && entry.employeeId !== employeeId) {
+      return false
     }
     if (projectId && entry.projectId !== projectId) {
       return false
@@ -90,11 +114,14 @@ const filteredTimesheets = computed(() => {
     return true
   })
 })
+const folderEmptyMessage = computed(() => {
+  if (timesheetFolder.value === 'approved') return 'Approved time cards will appear here.'
+  if (timesheetFolder.value === 'rejected') return 'Rejected time cards will appear here.'
+  return 'Submitted time cards will appear here for review.'
+})
 const hasTimesheetFilters = computed(() => {
   const filters = timesheetFilters.value
-  return Boolean(
-    String(filters.employeeName || '').trim() || filters.projectId || filters.workDate || filters.weekDate,
-  )
+  return Boolean(filters.employeeId || filters.projectId || filters.workDate || filters.weekDate)
 })
 
 function emptyEmployeeForm() {
@@ -131,7 +158,7 @@ function emptyTimesheetForm() {
 
 function emptyTimesheetFilters() {
   return {
-    employeeName: '',
+    employeeId: null,
     projectId: null,
     workDate: '',
     weekDate: '',
@@ -140,6 +167,17 @@ function emptyTimesheetFilters() {
 
 function clearTimesheetFilters() {
   timesheetFilters.value = emptyTimesheetFilters()
+}
+
+function folderForStatus(status) {
+  if (status === 'APPROVED') return 'approved'
+  if (status === 'REJECTED') return 'rejected'
+  return 'review'
+}
+
+function timesheetFolderCount(folderId) {
+  const folder = timesheetFolders.find((item) => item.id === folderId)
+  return timesheets.value.filter((entry) => entry.status === folder?.status).length
 }
 
 function formatDateTime(value) {
@@ -664,6 +702,7 @@ async function onSaveTimesheet() {
       timesheetForm.value.id,
     )
     notice.value = timesheetForm.value.id ? 'Time card updated.' : 'Time card created.'
+    timesheetFolder.value = folderForStatus(timesheetForm.value.status)
     timesheetDialog.value = false
     resetTimesheetForm()
     await loadDashboard()
@@ -726,6 +765,7 @@ async function onReview(decision) {
       note: reviewNote.value.trim(),
     })
     notice.value = decision === 'APPROVED' ? 'Timesheet approved.' : 'Timesheet rejected.'
+    timesheetFolder.value = folderForStatus(decision)
     reviewDialog.value = false
     await loadDashboard()
   } catch (error) {
@@ -1084,12 +1124,25 @@ onMounted(async () => {
               <p class="mini-kicker">Employee timesheets</p>
               <v-btn color="primary" variant="tonal" @click="openCreateTimesheet">Create time card</v-btn>
             </div>
+            <div class="timesheet-folders mb-4">
+              <v-btn
+                v-for="folder in timesheetFolders"
+                :key="folder.id"
+                :color="timesheetFolder === folder.id ? 'primary' : undefined"
+                :variant="timesheetFolder === folder.id ? 'flat' : 'tonal'"
+                @click="timesheetFolder = folder.id"
+              >
+                {{ folder.label }} ({{ timesheetFolderCount(folder.id) }})
+              </v-btn>
+            </div>
             <div class="timesheet-filters mt-2 mb-4">
-              <v-text-field
-                v-model="timesheetFilters.employeeName"
+              <v-select
+                v-model="timesheetFilters.employeeId"
+                :items="timesheetFilterEmployees"
+                item-title="name"
+                item-value="id"
                 label="Employee name"
                 name="timesheet-filter-employee"
-                autocomplete="off"
                 hide-details
                 clearable
               />
@@ -1127,10 +1180,10 @@ onMounted(async () => {
                 Clear filters
               </v-btn>
             </div>
-            <p v-if="timesheets.length === 0" class="page-copy">Create a time card, or wait for employees to submit hours.</p>
+            <p v-if="folderTimesheets.length === 0" class="page-copy">{{ folderEmptyMessage }}</p>
             <p v-else-if="filteredTimesheets.length === 0" class="page-copy">No time cards match these filters.</p>
             <p v-else class="page-copy mb-3">
-              Showing {{ filteredTimesheets.length }} of {{ timesheets.length }} time cards.
+              Showing {{ filteredTimesheets.length }} of {{ folderTimesheets.length }} time cards.
               <span v-if="timesheetFilters.weekDate">
                 Week {{ weekStart(timesheetFilters.weekDate) }} to {{ weekEnd(weekStart(timesheetFilters.weekDate)) }}.
               </span>
@@ -1378,6 +1431,12 @@ onMounted(async () => {
 }
 
 .export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.timesheet-folders {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
