@@ -1,6 +1,7 @@
 package com.mouwengineering.careersapi.controller;
 
 import com.mouwengineering.careersapi.dto.admin.InternalUserResponse;
+import com.mouwengineering.careersapi.dto.portal.AdminTimesheetWriteRequest;
 import com.mouwengineering.careersapi.dto.portal.EmployeeResponse;
 import com.mouwengineering.careersapi.dto.portal.EmployeeWriteRequest;
 import com.mouwengineering.careersapi.dto.portal.ProjectRequest;
@@ -15,6 +16,7 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -68,6 +70,12 @@ public class AdminPortalController {
         return workforceAdminService.updateProject(id, request);
     }
 
+    @DeleteMapping("/projects/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProject(@PathVariable Long id) {
+        workforceAdminService.deleteProject(id);
+    }
+
     @GetMapping("/employees")
     public List<EmployeeResponse> getEmployees() {
         return workforceAdminService.listEmployees();
@@ -87,6 +95,30 @@ public class AdminPortalController {
     @GetMapping("/timesheets")
     public List<TimesheetResponse> getTimesheets() {
         return workforceAdminService.listTimesheets();
+    }
+
+    @PostMapping("/timesheets")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TimesheetResponse createTimesheet(
+            @Valid @RequestBody AdminTimesheetWriteRequest request,
+            Authentication authentication
+    ) {
+        return workforceAdminService.createTimesheet(request, authentication);
+    }
+
+    @PutMapping("/timesheets/{id}")
+    public TimesheetResponse updateTimesheet(
+            @PathVariable Long id,
+            @Valid @RequestBody AdminTimesheetWriteRequest request,
+            Authentication authentication
+    ) {
+        return workforceAdminService.updateTimesheet(id, request, authentication);
+    }
+
+    @DeleteMapping("/timesheets/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTimesheet(@PathVariable Long id) {
+        workforceAdminService.deleteTimesheet(id);
     }
 
     @PostMapping("/timesheets/{id}/review")

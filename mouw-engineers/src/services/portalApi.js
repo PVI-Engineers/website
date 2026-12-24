@@ -178,6 +178,12 @@ async function saveAdminProject(payload, projectId) {
   })
 }
 
+async function deleteAdminProject(projectId) {
+  return request(`/api/admin/projects/${projectId}`, {
+    method: 'DELETE',
+  })
+}
+
 async function fetchAdminEmployees() {
   return request('/api/admin/employees')
 }
@@ -199,6 +205,20 @@ async function reviewAdminTimesheet(timesheetId, payload) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+  })
+}
+
+async function saveAdminTimesheet(payload, timesheetId) {
+  return request(timesheetId ? `/api/admin/timesheets/${timesheetId}` : '/api/admin/timesheets', {
+    method: timesheetId ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+async function deleteAdminTimesheet(timesheetId) {
+  return request(`/api/admin/timesheets/${timesheetId}`, {
+    method: 'DELETE',
   })
 }
 
@@ -262,6 +282,8 @@ async function downloadApplicationFile(applicationId, fileId) {
 export {
   changePortalPassword,
   clearSession,
+  deleteAdminProject,
+  deleteAdminTimesheet,
   downloadApplicationFile,
   downloadResume,
   fetchAdminEmployees,
@@ -282,6 +304,7 @@ export {
   reviewAdminTimesheet,
   saveAdminEmployee,
   saveAdminProject,
+  saveAdminTimesheet,
   submitEmployeeTimesheet,
   updateEmployeeProfile,
 }

@@ -18,11 +18,7 @@ const dashboard = ref(null)
 const section = ref('dashboard')
 const phone = ref('')
 const passwordForm = ref({ currentPassword: '', newPassword: '', confirmPassword: '' })
-const form = ref(emptyRow())
-const extraEntries = ref([])
-const addDialog = ref(false)
-const addForm = ref(emptyRow())
-const addError = ref('')
+const rows = ref([emptyRow()])
 
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: 'mdi-view-dashboard-outline' },
@@ -99,14 +95,14 @@ function weekStart(dateValue) {
 }
 
 const currentWeekHours = computed(() => {
-  const start = weekStart(form.value.workDate || extraEntries.value[0]?.workDate || today)
+  const start = weekStart(rows.value[0]?.workDate || today)
   let total = 0
   for (const entry of timesheets.value) {
     if (entry.status === 'REJECTED') continue
     if (weekStart(entry.workDate) !== start) continue
     total += Number(entry.hours || 0)
   }
-  for (const row of [form.value, ...extraEntries.value]) {
+  for (const row of rows.value) {
     if (!row.workDate || weekStart(row.workDate) !== start) continue
     const hours = Number(row.hours)
     if (Number.isFinite(hours) && hours > 0) total += hours
@@ -118,61 +114,13 @@ const currentWeekHours = computed(() => {
   }
 })
 
-function projectName(projectId) {
-  return projects.value.find((project) => project.id === projectId)?.name || 'Entity'
+function addRow() {
+  rows.value.push(emptyRow())
 }
 
-function rowHasValue(row) {
-  return Boolean(row.projectId || row.workDate || String(row.hours || '').trim() || row.comments.trim())
-}
-
-function validateRow(row) {
-  if (!row.projectId) return 'Select an entity.'
-  if (!row.workDate || row.workDate > today) return 'Choose today or an earlier work date.'
-  const hours = Number(row.hours)
-  if (!Number.isFinite(hours) || hours < 0.25 || hours > 24) return 'Enter working hours between 0.25 and 24.'
-  if (!row.comments.trim()) return 'Add a comment for this entity.'
-  return ''
-}
-
-function resetTimesheetForm() {
-  form.value = emptyRow()
-  extraEntries.value = []
-  addForm.value = emptyRow()
-  addError.value = ''
-  addDialog.value = false
-}
-
-function openAddDialog() {
-  addForm.value = emptyRow()
-  addError.value = ''
-  addDialog.value = true
-}
-
-function closeAddDialog() {
-  addDialog.value = false
-  addForm.value = emptyRow()
-  addError.value = ''
-}
-
-function addExtraEntry() {
-  addError.value = ''
-  const message = validateRow(addForm.value)
-  if (message) {
-    addError.value = message
-    return
-  }
-  extraEntries.value.push({
-    projectId: addForm.value.projectId,
-    workDate: addForm.value.workDate,
-    hours: addForm.value.hours,
-    comments: addForm.value.comments.trim(),
-  })
-  closeAddDialog()
-}
-
-function removeExtraEntry(index) {
-  extraEntries.value.splice(index, 1)
+function removeRow(index) {
+  if (rows.value.length === 1) return
+  rows.value.splice(index, 1)
 }
 
 function statusColor(status) {
@@ -198,30 +146,30 @@ async function onSubmit() {
   successMessage.value = ''
   errorMessage.value = ''
 
-  const entries = []
-  if (rowHasValue(form.value) || extraEntries.value.length === 0) {
-    const message = validateRow(form.value)
-    if (message) {
-      errorMessage.value = message
-      return
-    }
-    entries.push(form.value)
-  }
-  entries.push(...extraEntries.value)
-
   const dayTotals = {}
   for (const entry of timesheets.value) {
     if (entry.status === 'REJECTED') continue
     dayTotals[entry.workDate] = (dayTotals[entry.workDate] || 0) + Number(entry.hours || 0)
   }
 
-  for (const row of entries) {
-    const message = validateRow(row)
-    if (message) {
-      errorMessage.value = message
+  for (const row of rows.value) {
+    if (!row.projectId) {
+      errorMessage.value = 'Select an entity for each row.'
+      return
+    }
+    if (!row.workDate || row.workDate > today) {
+      errorMessage.value = 'Choose today or an earlier work date.'
       return
     }
     const hours = Number(row.hours)
+    if (!Number.isFinite(hours) || hours < 0.25 || hours > 24) {
+      errorMessage.value = 'Enter working hours between 0.25 and 24.'
+      return
+    }
+    if (!row.comments.trim()) {
+      errorMessage.value = 'Add a comment for each entity.'
+      return
+    }
     dayTotals[row.workDate] = (dayTotals[row.workDate] || 0) + hours
     if (dayTotals[row.workDate] > 24) {
       errorMessage.value = 'A day cannot exceed 24 working hours.'
@@ -232,7 +180,7 @@ async function onSubmit() {
   saving.value = true
   try {
     await submitEmployeeTimesheet(
-      entries.map((row) => ({
+      rows.value.map((row) => ({
         projectId: row.projectId,
         workDate: row.workDate,
         hours: Number(row.hours),
@@ -240,7 +188,7 @@ async function onSubmit() {
       })),
     )
     successMessage.value = 'Timesheet submitted for review.'
-    resetTimesheetForm()
+    rows.value = [emptyRow()]
     await loadDashboard()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Unable to submit the timesheet.'
@@ -291,7 +239,7 @@ async function savePassword() {
 }
 
 onMounted(() => {
-  resetTimesheetForm()
+  rows.value = [emptyRow()]
   loadDashboard()
 })
 </script>
@@ -327,13 +275,13 @@ onMounted(() => {
           </v-col>
           <v-col cols="12" sm="6" lg="3">
             <v-card class="glass-card pa-5">
-              <p class="mini-kicker">This week extra</p>
+              <p class="mini-kicker">This week overtime</p>
               <p class="metric mt-2">{{ hoursLabel(summary.weekExtraHours) }}</p>
             </v-card>
           </v-col>
           <v-col cols="12" sm="6" lg="3">
             <v-card class="glass-card pa-5">
-              <p class="mini-kicker">Bonus hours</p>
+              <p class="mini-kicker">Overtime</p>
               <p class="metric mt-2">{{ hoursLabel(summary.bonusHours) }}</p>
             </v-card>
           </v-col>
@@ -431,15 +379,15 @@ onMounted(() => {
       <v-card v-show="section === 'timesheet'" class="glass-card pa-6">
         <p class="mini-kicker">Submit timesheet</p>
         <p class="page-copy">
-          A day can include up to 24 hours. The first 40 hours in a Monday to Sunday week are regular work. Hours past 40 are extra hours for bonus.
+          A day can include up to 24 hours. The first 40 hours in a Monday to Sunday week are regular work. Hours past 40 are overtime.
         </p>
         <p class="week-hours mt-3">
-          Selected week: {{ hoursLabel(currentWeekHours.regular) }} regular, {{ hoursLabel(currentWeekHours.extra) }} extra for bonus.
+          Selected week: {{ hoursLabel(currentWeekHours.regular) }} regular, {{ hoursLabel(currentWeekHours.extra) }} overtime.
         </p>
         <v-form class="mt-4" autocomplete="off" @submit.prevent="onSubmit">
-          <div class="timesheet-row">
+          <div v-for="(row, index) in rows" :key="index" class="timesheet-row">
             <v-select
-              v-model="form.projectId"
+              v-model="row.projectId"
               :items="projects"
               item-title="name"
               item-value="id"
@@ -450,7 +398,7 @@ onMounted(() => {
               autocomplete="off"
             />
             <v-text-field
-              v-model="form.workDate"
+              v-model="row.workDate"
               label="Work date"
               type="date"
               :max="today"
@@ -458,7 +406,7 @@ onMounted(() => {
               autocomplete="off"
             />
             <v-text-field
-              v-model="form.hours"
+              v-model="row.hours"
               label="Working hours"
               type="number"
               min="0.25"
@@ -468,31 +416,23 @@ onMounted(() => {
               autocomplete="off"
             />
             <v-text-field
-              v-model="form.comments"
+              v-model="row.comments"
               label="Comments"
               maxlength="2000"
               hide-details
               autocomplete="off"
             />
-          </div>
-          <div v-if="extraEntries.length" class="extra-entry-list">
-            <div v-for="(entry, index) in extraEntries" :key="`${entry.projectId}-${entry.workDate}-${index}`" class="extra-entry">
-              <div>
-                <p class="meta-value">{{ projectName(entry.projectId) }}</p>
-                <p class="meta-label mt-1">
-                  {{ formatDate(entry.workDate) }} · {{ hoursLabel(entry.hours) }} · {{ entry.comments }}
-                </p>
-              </div>
-              <v-btn
-                icon="mdi-close"
-                variant="text"
-                aria-label="Remove this added hours entry"
-                @click="removeExtraEntry(index)"
-              />
-            </div>
+            <v-btn
+              v-if="rows.length > 1"
+              class="row-remove"
+              icon="mdi-close"
+              variant="text"
+              aria-label="Remove this project row"
+              @click="removeRow(index)"
+            />
           </div>
           <div class="timesheet-actions">
-            <v-btn color="secondary" variant="tonal" type="button" :disabled="projects.length === 0" @click="openAddDialog">
+            <v-btn color="secondary" variant="tonal" type="button" @click="addRow">
               Add another project working hours
             </v-btn>
             <v-btn :loading="saving" color="primary" type="submit" :disabled="projects.length === 0">
@@ -501,61 +441,6 @@ onMounted(() => {
           </div>
         </v-form>
       </v-card>
-
-      <v-dialog v-model="addDialog" max-width="560" scrim="rgba(3, 8, 20, 0.72)">
-        <v-card class="timesheet-dialog pa-6">
-          <p class="mini-kicker">Add another project working hours</p>
-          <p class="page-copy">Enter the entity, work date, hours, and comments for this additional entry.</p>
-          <v-alert v-if="addError" class="mt-4" type="error" variant="tonal" border="start">
-            {{ addError }}
-          </v-alert>
-          <v-form class="mt-4" autocomplete="off" @submit.prevent="addExtraEntry">
-            <v-select
-              v-model="addForm.projectId"
-              class="mb-3"
-              :items="projects"
-              item-title="name"
-              item-value="id"
-              label="Select an entity"
-              hide-details
-              no-data-text="No active entities"
-              autocomplete="off"
-            />
-            <v-text-field
-              v-model="addForm.workDate"
-              class="mb-3"
-              label="Work date"
-              type="date"
-              :max="today"
-              hide-details
-              autocomplete="off"
-            />
-            <v-text-field
-              v-model="addForm.hours"
-              class="mb-3"
-              label="Working hours"
-              type="number"
-              min="0.25"
-              max="24"
-              step="0.25"
-              hide-details
-              autocomplete="off"
-            />
-            <v-text-field
-              v-model="addForm.comments"
-              class="mb-4"
-              label="Comments"
-              maxlength="2000"
-              hide-details
-              autocomplete="off"
-            />
-            <div class="d-flex ga-2 flex-wrap">
-              <v-btn color="primary" type="submit">Add hours</v-btn>
-              <v-btn variant="text" type="button" @click="closeAddDialog">Cancel</v-btn>
-            </div>
-          </v-form>
-        </v-card>
-      </v-dialog>
 
       <v-card v-show="section === 'history'" class="glass-card pa-6">
         <p class="mini-kicker mb-3">Timesheet history</p>
@@ -568,7 +453,7 @@ onMounted(() => {
                 <th>Project</th>
                 <th>Time worked</th>
                 <th>Regular hours</th>
-                <th>Extra hours</th>
+                <th>Overtime</th>
                 <th>Work status</th>
                 <th>Review</th>
               </tr>
@@ -682,26 +567,14 @@ onMounted(() => {
 
 .timesheet-row {
   display: grid;
-  grid-template-columns: minmax(160px, 1.3fr) minmax(140px, 0.9fr) minmax(120px, 0.7fr) minmax(180px, 1.5fr);
+  grid-template-columns: minmax(160px, 1.3fr) minmax(140px, 0.9fr) minmax(120px, 0.7fr) minmax(180px, 1.5fr) auto;
   gap: 12px;
   align-items: start;
   margin-bottom: 14px;
 }
 
-.extra-entry-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 4px 0 14px;
-}
-
-.extra-entry {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: start;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--surface-card-border);
+.row-remove {
+  margin-top: 4px;
 }
 
 .timesheet-actions {
@@ -727,20 +600,5 @@ onMounted(() => {
   .timesheet-row {
     grid-template-columns: 1fr;
   }
-}
-</style>
-
-<style>
-.timesheet-dialog.v-card {
-  background: #f7fbff !important;
-  border: 1px solid rgba(110, 180, 245, 0.42);
-  box-shadow: 0 22px 56px rgba(15, 23, 42, 0.22);
-  opacity: 1;
-}
-
-body[data-site-theme='dark'] .timesheet-dialog.v-card {
-  background: #101b38 !important;
-  border-color: rgba(120, 186, 255, 0.34);
-  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.5);
 }
 </style>

@@ -1,5 +1,6 @@
 package com.mouwengineering.careersapi.service;
 
+import com.mouwengineering.careersapi.dto.portal.AdminTimesheetWriteRequest;
 import com.mouwengineering.careersapi.dto.portal.EmployeeResponse;
 import com.mouwengineering.careersapi.dto.portal.EmployeeWriteRequest;
 import com.mouwengineering.careersapi.dto.portal.ProjectRequest;
@@ -15,8 +16,12 @@ import com.mouwengineering.careersapi.repository.AppUserRepository;
 import com.mouwengineering.careersapi.repository.ProjectRepository;
 import com.mouwengineering.careersapi.repository.TimesheetEntryRepository;
 import com.mouwengineering.careersapi.service.TimesheetHourSplitService.HourSplit;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -74,6 +79,20 @@ public class WorkforceAdminService {
         boolean active = request.active() == null ? project.isActive() : request.active();
         applyProject(project, request, code, active);
         return toProject(project);
+    }
+
+    @Transactional
+    public void deleteProject(Long id) {
+        Project project = projectRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Project not found."));
+        if (timesheetEntryRepository.existsByProject_Id(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Delete the time cards for this project before deleting the project."
+            );
+        }
+        appUserRepository.deleteAssignmentsByProjectId(id);
+        projectRepository.delete(project);
     }
 
     @Transactional(readOnly = true)
@@ -170,6 +189,143 @@ public class WorkforceAdminService {
         timesheetEntryRepository.saveAll(employeeEntries);
         Map<Long, HourSplit> splits = timesheetHourSplitService.split(employeeEntries);
         return toTimesheet(entry, splits);
+    }
+
+    @Transactional
+    public TimesheetResponse createTimesheet(AdminTimesheetWriteRequest request, Authentication authentication) {
+        AppUser admin = requireAdmin(authentication);
+        TimesheetEntry entry = new TimesheetEntry();
+        applyTimesheet(entry, request, TimesheetStatus.APPROVED, admin, null);
+        TimesheetEntry saved = timesheetEntryRepository.save(entry);
+        timesheetEntryRepository.flush();
+        recalculateEmployee(saved.getEmployee().getId());
+        return toTimesheet(requireTimesheet(saved.getId()), timesheetHourSplitService.split(
+                timesheetEntryRepository.findForEmployee(saved.getEmployee().getId())
+        ));
+    }
+
+    @Transactional
+    public TimesheetResponse updateTimesheet(Long id, AdminTimesheetWriteRequest request, Authentication authentication) {
+        AppUser admin = requireAdmin(authentication);
+        TimesheetEntry entry = requireTimesheet(id);
+        Long previousEmployeeId = entry.getEmployee().getId();
+        applyTimesheet(entry, request, entry.getStatus(), admin, entry.getId());
+        timesheetEntryRepository.save(entry);
+        timesheetEntryRepository.flush();
+        Set<Long> employeeIds = new HashSet<>();
+        employeeIds.add(previousEmployeeId);
+        employeeIds.add(entry.getEmployee().getId());
+        for (Long employeeId : employeeIds) {
+            recalculateEmployee(employeeId);
+        }
+        TimesheetEntry updated = requireTimesheet(id);
+        return toTimesheet(updated, timesheetHourSplitService.split(
+                timesheetEntryRepository.findForEmployee(updated.getEmployee().getId())
+        ));
+    }
+
+    @Transactional
+    public void deleteTimesheet(Long id) {
+        TimesheetEntry entry = requireTimesheet(id);
+        Long employeeId = entry.getEmployee().getId();
+        timesheetEntryRepository.delete(entry);
+        timesheetEntryRepository.flush();
+        recalculateEmployee(employeeId);
+    }
+
+    private void applyTimesheet(
+            TimesheetEntry entry,
+            AdminTimesheetWriteRequest request,
+            TimesheetStatus defaultStatus,
+            AppUser admin,
+            Long currentId
+    ) {
+        if (request.workDate().isAfter(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Work date cannot be in the future.");
+        }
+        AppUser employee = appUserRepository.findById(request.employeeId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select an employee."));
+        Project project = projectRepository.findById(request.projectId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a project."));
+        TimesheetStatus status = parseTimesheetStatus(request.status(), defaultStatus);
+        BigDecimal hours = request.hours().setScale(2, RoundingMode.HALF_UP);
+        if (hours.compareTo(TimesheetHourSplitService.MIN_HOURS) < 0
+                || hours.compareTo(TimesheetHourSplitService.DAILY_MAX_HOURS) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter working hours between 0.25 and 24.");
+        }
+        assertDailyCap(employee.getId(), request.workDate(), hours, currentId, status);
+
+        entry.setEmployee(employee);
+        entry.setProject(project);
+        entry.setWorkDate(request.workDate());
+        entry.setHours(hours);
+        entry.setWorkDescription(request.workDescription().trim());
+        entry.setStartMinute(null);
+        entry.setEndMinute(null);
+        entry.setStatus(status);
+        String note = request.reviewNote() == null ? "" : request.reviewNote().trim();
+        if (status == TimesheetStatus.SUBMITTED) {
+            entry.setReviewedAt(null);
+            entry.setReviewedBy(null);
+            entry.setReviewNote(note.isEmpty() ? null : note);
+        } else {
+            entry.setReviewedAt(LocalDateTime.now());
+            entry.setReviewedBy(admin);
+            entry.setReviewNote(note.isEmpty() ? null : note);
+        }
+    }
+
+    private void assertDailyCap(
+            Long employeeId,
+            LocalDate workDate,
+            BigDecimal hours,
+            Long currentId,
+            TimesheetStatus status
+    ) {
+        if (status == TimesheetStatus.REJECTED) {
+            return;
+        }
+        BigDecimal alreadyBooked = timesheetEntryRepository.findActiveForEmployeeOnDate(
+                        employeeId,
+                        workDate,
+                        TimesheetStatus.REJECTED
+                ).stream()
+                .filter(existing -> currentId == null || !existing.getId().equals(currentId))
+                .map(TimesheetEntry::getHours)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (alreadyBooked.add(hours).compareTo(TimesheetHourSplitService.DAILY_MAX_HOURS) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A day cannot exceed 24 working hours.");
+        }
+    }
+
+    private void recalculateEmployee(Long employeeId) {
+        List<TimesheetEntry> employeeEntries = timesheetEntryRepository.findForEmployee(employeeId);
+        timesheetHourSplitService.apply(employeeEntries);
+        timesheetEntryRepository.saveAll(employeeEntries);
+    }
+
+    private TimesheetEntry requireTimesheet(Long id) {
+        return timesheetEntryRepository.findDetailedById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Timesheet not found."));
+    }
+
+    private AppUser requireAdmin(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your session expired. Please login again.");
+        }
+        return appUserRepository.findByUsernameIgnoreCase(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your session expired. Please login again."));
+    }
+
+    private TimesheetStatus parseTimesheetStatus(String status, TimesheetStatus defaultStatus) {
+        if (status == null || status.isBlank()) {
+            return defaultStatus;
+        }
+        try {
+            return TimesheetStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status must be SUBMITTED, APPROVED, or REJECTED.");
+        }
     }
 
     private void applyProject(Project project, ProjectRequest request, String code, boolean active) {

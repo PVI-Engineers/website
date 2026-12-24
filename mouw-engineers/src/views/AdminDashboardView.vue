@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import PortalShell from '../components/PortalShell.vue'
 import {
+  deleteAdminProject,
+  deleteAdminTimesheet,
   downloadApplicationFile,
   downloadResume,
   fetchAdminEmployees,
@@ -14,6 +16,7 @@ import {
   reviewAdminTimesheet,
   saveAdminEmployee,
   saveAdminProject,
+  saveAdminTimesheet,
 } from '../services/portalApi'
 
 const downloadLoadingKey = ref('')
@@ -35,13 +38,21 @@ const adminNav = [
 ]
 const employeeSaving = ref(false)
 const projectSaving = ref(false)
+const projectDeleting = ref(false)
 const reviewSaving = ref(false)
+const timesheetSaving = ref(false)
+const timesheetDeleting = ref(false)
 const notice = ref('')
 const employeeForm = ref(emptyEmployeeForm())
 const projectForm = ref(emptyProjectForm())
+const timesheetForm = ref(emptyTimesheetForm())
 const reviewDialog = ref(false)
 const reviewTarget = ref(null)
 const reviewNote = ref('')
+const timesheetDialog = ref(false)
+const deleteDialog = ref(false)
+const deleteTarget = ref(null)
+const exportLoading = ref('')
 
 const userCount = computed(() => users.value.length)
 const applicationCount = computed(() => applications.value.length)
@@ -72,6 +83,19 @@ function emptyProjectForm() {
   }
 }
 
+function emptyTimesheetForm() {
+  return {
+    id: null,
+    employeeId: null,
+    projectId: null,
+    workDate: '',
+    hours: '',
+    comments: '',
+    status: 'APPROVED',
+    reviewNote: '',
+  }
+}
+
 function formatDateTime(value) {
   if (!value) return '-'
   return new Date(value).toLocaleString()
@@ -92,6 +116,264 @@ function formatShift(entry) {
     return `${Number(entry?.hours || 0).toFixed(2)} hrs`
   }
   return `${formatClock(entry.startMinute)} – ${formatClock(entry.endMinute)} (${Number(entry.hours).toFixed(2)} hrs)`
+}
+
+function csvEscape(value) {
+  const text = String(value ?? '')
+  if (/[",\n\r]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`
+  }
+  return text
+}
+
+function downloadCsv(filename, rows) {
+  const csv = rows.map((row) => row.map(csvEscape).join(',')).join('\r\n')
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' })
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(objectUrl)
+}
+
+function weekStart(dateValue) {
+  const [year, month, day] = String(dateValue).split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  const weekday = date.getDay()
+  const offset = weekday === 0 ? -6 : 1 - weekday
+  date.setDate(date.getDate() + offset)
+  return formatIsoDate(date)
+}
+
+function weekEnd(weekStartValue) {
+  const [year, month, day] = String(weekStartValue).split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  date.setDate(date.getDate() + 6)
+  return formatIsoDate(date)
+}
+
+function formatIsoDate(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function hoursValue(value) {
+  return Number(value || 0).toFixed(2)
+}
+
+function exportDetailedReport() {
+  notice.value = ''
+  errorMessage.value = ''
+  if (timesheets.value.length === 0) {
+    errorMessage.value = 'No timesheet hours are available to export.'
+    return
+  }
+  exportLoading.value = 'detailed'
+  try {
+    const rows = [
+      [
+        'Employee ID',
+        'Employee',
+        'Project',
+        'Work date',
+        'Week start',
+        'Hours',
+        'Regular hours',
+        'Overtime',
+        'Status',
+        'Comments',
+        'Submitted at',
+        'Reviewed at',
+        'Review note',
+      ],
+    ]
+    const entries = [...timesheets.value].sort((left, right) => {
+      const employeeCompare = String(left.employeeName || '').localeCompare(String(right.employeeName || ''))
+      if (employeeCompare !== 0) return employeeCompare
+      const dateCompare = String(left.workDate || '').localeCompare(String(right.workDate || ''))
+      if (dateCompare !== 0) return dateCompare
+      return String(left.projectName || '').localeCompare(String(right.projectName || ''))
+    })
+    for (const entry of entries) {
+      rows.push([
+        entry.employeeCode || '',
+        entry.employeeName || '',
+        entry.projectName || '',
+        entry.workDate || '',
+        entry.workDate ? weekStart(entry.workDate) : '',
+        hoursValue(entry.hours),
+        hoursValue(entry.regularHours),
+        hoursValue(entry.extraHours),
+        entry.status || '',
+        entry.workDescription || '',
+        entry.submittedAt || '',
+        entry.reviewedAt || '',
+        entry.reviewNote || '',
+      ])
+    }
+    downloadCsv(`employee-hours-detailed-${formatIsoDate(new Date())}.csv`, rows)
+    notice.value = 'Detailed hours report downloaded.'
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Unable to export the detailed report.'
+  } finally {
+    exportLoading.value = ''
+  }
+}
+
+function exportWeeklyPayroll() {
+  notice.value = ''
+  errorMessage.value = ''
+  const approved = timesheets.value.filter((entry) => entry.status === 'APPROVED')
+  if (approved.length === 0) {
+    errorMessage.value = 'No approved hours are available for the weekly payroll export.'
+    return
+  }
+  exportLoading.value = 'weekly'
+  try {
+    const weeks = new Map()
+    for (const entry of approved) {
+      const start = weekStart(entry.workDate)
+      const key = `${entry.employeeId || entry.employeeName}:${start}`
+      const current = weeks.get(key) || {
+        employeeCode: entry.employeeCode || '',
+        employeeName: entry.employeeName || '',
+        weekStart: start,
+        weekEnd: weekEnd(start),
+        totalHours: 0,
+        regularHours: 0,
+        overtimeHours: 0,
+      }
+      current.totalHours += Number(entry.hours || 0)
+      current.regularHours += Number(entry.regularHours || 0)
+      current.overtimeHours += Number(entry.extraHours || 0)
+      weeks.set(key, current)
+    }
+    const rows = [
+      ['Employee ID', 'Employee', 'Week start', 'Week end', 'Total hours', 'Regular hours', 'Overtime'],
+    ]
+    const summaries = [...weeks.values()].sort((left, right) => {
+      const weekCompare = String(right.weekStart).localeCompare(String(left.weekStart))
+      if (weekCompare !== 0) return weekCompare
+      return String(left.employeeName).localeCompare(String(right.employeeName))
+    })
+    for (const summary of summaries) {
+      rows.push([
+        summary.employeeCode,
+        summary.employeeName,
+        summary.weekStart,
+        summary.weekEnd,
+        hoursValue(summary.totalHours),
+        hoursValue(summary.regularHours),
+        hoursValue(summary.overtimeHours),
+      ])
+    }
+    downloadCsv(`employee-hours-weekly-payroll-${formatIsoDate(new Date())}.csv`, rows)
+    notice.value = 'Weekly payroll report downloaded.'
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Unable to export the weekly payroll report.'
+  } finally {
+    exportLoading.value = ''
+  }
+}
+
+function exportProjectHours() {
+  notice.value = ''
+  errorMessage.value = ''
+  const approved = timesheets.value.filter((entry) => entry.status === 'APPROVED')
+  if (approved.length === 0) {
+    errorMessage.value = 'No approved hours are available for the project hours export.'
+    return
+  }
+  exportLoading.value = 'project'
+  try {
+    const projectsByKey = new Map()
+    const employeesByKey = new Map()
+    for (const entry of approved) {
+      const projectKey = String(entry.projectId || entry.projectName || '')
+      const project = projectsByKey.get(projectKey) || {
+        projectName: entry.projectName || '',
+        totalHours: 0,
+        regularHours: 0,
+        overtimeHours: 0,
+        employees: new Set(),
+        firstDate: entry.workDate || '',
+        lastDate: entry.workDate || '',
+      }
+      project.totalHours += Number(entry.hours || 0)
+      project.regularHours += Number(entry.regularHours || 0)
+      project.overtimeHours += Number(entry.extraHours || 0)
+      project.employees.add(entry.employeeId || entry.employeeName)
+      if (entry.workDate && (!project.firstDate || entry.workDate < project.firstDate)) {
+        project.firstDate = entry.workDate
+      }
+      if (entry.workDate && (!project.lastDate || entry.workDate > project.lastDate)) {
+        project.lastDate = entry.workDate
+      }
+      projectsByKey.set(projectKey, project)
+
+      const employeeKey = `${projectKey}:${entry.employeeId || entry.employeeName}`
+      const employee = employeesByKey.get(employeeKey) || {
+        projectName: entry.projectName || '',
+        employeeCode: entry.employeeCode || '',
+        employeeName: entry.employeeName || '',
+        totalHours: 0,
+        regularHours: 0,
+        overtimeHours: 0,
+      }
+      employee.totalHours += Number(entry.hours || 0)
+      employee.regularHours += Number(entry.regularHours || 0)
+      employee.overtimeHours += Number(entry.extraHours || 0)
+      employeesByKey.set(employeeKey, employee)
+    }
+
+    const rows = [
+      ['Project hours summary'],
+      ['Project', 'Employees', 'Total hours', 'Regular hours', 'Overtime', 'First work date', 'Last work date'],
+    ]
+    const summaries = [...projectsByKey.values()].sort((left, right) =>
+      String(left.projectName).localeCompare(String(right.projectName)),
+    )
+    for (const summary of summaries) {
+      rows.push([
+        summary.projectName,
+        String(summary.employees.size),
+        hoursValue(summary.totalHours),
+        hoursValue(summary.regularHours),
+        hoursValue(summary.overtimeHours),
+        summary.firstDate,
+        summary.lastDate,
+      ])
+    }
+    rows.push([])
+    rows.push(['Employee hours by project'])
+    rows.push(['Project', 'Employee ID', 'Employee', 'Total hours', 'Regular hours', 'Overtime'])
+    const employeeRows = [...employeesByKey.values()].sort((left, right) => {
+      const projectCompare = String(left.projectName).localeCompare(String(right.projectName))
+      if (projectCompare !== 0) return projectCompare
+      return String(left.employeeName).localeCompare(String(right.employeeName))
+    })
+    for (const employee of employeeRows) {
+      rows.push([
+        employee.projectName,
+        employee.employeeCode,
+        employee.employeeName,
+        hoursValue(employee.totalHours),
+        hoursValue(employee.regularHours),
+        hoursValue(employee.overtimeHours),
+      ])
+    }
+    downloadCsv(`project-hours-${formatIsoDate(new Date())}.csv`, rows)
+    notice.value = 'Project hours report downloaded.'
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Unable to export the project hours report.'
+  } finally {
+    exportLoading.value = ''
+  }
 }
 
 async function loadDashboard() {
@@ -210,6 +492,34 @@ function resetProjectForm() {
   projectForm.value = emptyProjectForm()
 }
 
+function resetTimesheetForm() {
+  timesheetForm.value = emptyTimesheetForm()
+}
+
+function openCreateTimesheet() {
+  resetTimesheetForm()
+  timesheetDialog.value = true
+}
+
+function editTimesheet(entry) {
+  timesheetForm.value = {
+    id: entry.id,
+    employeeId: entry.employeeId,
+    projectId: entry.projectId,
+    workDate: entry.workDate || '',
+    hours: entry.hours == null ? '' : String(entry.hours),
+    comments: entry.workDescription || '',
+    status: entry.status || 'APPROVED',
+    reviewNote: entry.reviewNote || '',
+  }
+  timesheetDialog.value = true
+}
+
+function askDelete(kind, item) {
+  deleteTarget.value = { kind, item }
+  deleteDialog.value = true
+}
+
 async function onSaveEmployee() {
   notice.value = ''
   errorMessage.value = ''
@@ -273,6 +583,83 @@ async function onSaveProject() {
   }
 }
 
+async function onSaveTimesheet() {
+  notice.value = ''
+  errorMessage.value = ''
+  if (!timesheetForm.value.employeeId || !timesheetForm.value.projectId) {
+    errorMessage.value = 'Select an employee and a project.'
+    return
+  }
+  if (!timesheetForm.value.workDate) {
+    errorMessage.value = 'Enter the work date.'
+    return
+  }
+  const hours = Number(timesheetForm.value.hours)
+  if (!Number.isFinite(hours) || hours < 0.25 || hours > 24) {
+    errorMessage.value = 'Enter working hours between 0.25 and 24.'
+    return
+  }
+  if (!timesheetForm.value.comments.trim()) {
+    errorMessage.value = 'Enter comments for the time card.'
+    return
+  }
+  timesheetSaving.value = true
+  try {
+    await saveAdminTimesheet(
+      {
+        employeeId: timesheetForm.value.employeeId,
+        projectId: timesheetForm.value.projectId,
+        workDate: timesheetForm.value.workDate,
+        hours,
+        workDescription: timesheetForm.value.comments.trim(),
+        status: timesheetForm.value.status,
+        reviewNote: timesheetForm.value.reviewNote.trim(),
+      },
+      timesheetForm.value.id,
+    )
+    notice.value = timesheetForm.value.id ? 'Time card updated.' : 'Time card created.'
+    timesheetDialog.value = false
+    resetTimesheetForm()
+    await loadDashboard()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Unable to save the time card.'
+  } finally {
+    timesheetSaving.value = false
+  }
+}
+
+async function onConfirmDelete() {
+  if (!deleteTarget.value) return
+  notice.value = ''
+  errorMessage.value = ''
+  const { kind, item } = deleteTarget.value
+  if (kind === 'project') {
+    projectDeleting.value = true
+  } else {
+    timesheetDeleting.value = true
+  }
+  try {
+    if (kind === 'project') {
+      await deleteAdminProject(item.id)
+      notice.value = 'Project deleted.'
+      if (projectForm.value.id === item.id) {
+        resetProjectForm()
+      }
+    } else {
+      await deleteAdminTimesheet(item.id)
+      notice.value = 'Time card deleted.'
+    }
+    deleteDialog.value = false
+    deleteTarget.value = null
+    await loadDashboard()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Unable to delete that record.'
+  } finally {
+    projectDeleting.value = false
+    timesheetDeleting.value = false
+  }
+}
+
 function openReview(entry) {
   reviewTarget.value = entry
   reviewNote.value = ''
@@ -305,9 +692,11 @@ async function onReview(decision) {
 onMounted(async () => {
   resetEmployeeForm()
   resetProjectForm()
+  resetTimesheetForm()
   await loadDashboard()
   resetEmployeeForm()
   resetProjectForm()
+  resetTimesheetForm()
 })
 </script>
 
@@ -376,7 +765,7 @@ onMounted(async () => {
       </v-col>
       <v-col cols="12" sm="6" md="3">
         <v-card class="glass-card pa-5">
-          <p class="mini-kicker">Bonus hours</p>
+          <p class="mini-kicker">Overtime</p>
           <p class="metric mt-2">{{ bonusHours.toFixed(2) }} hrs</p>
         </v-card>
       </v-col>
@@ -594,7 +983,12 @@ onMounted(async () => {
                       <tr v-for="project in projects" :key="project.id">
                         <td>{{ project.name }}</td>
                         <td>{{ project.active ? 'Active' : 'Inactive' }}</td>
-                        <td><v-btn size="small" variant="tonal" @click="editProject(project)">Edit</v-btn></td>
+                        <td>
+                          <div class="review-actions">
+                            <v-btn size="small" variant="tonal" @click="editProject(project)">Edit</v-btn>
+                            <v-btn size="small" color="error" variant="tonal" @click="askDelete('project', project)">Delete</v-btn>
+                          </div>
+                        </td>
                       </tr>
                     </tbody>
                   </v-table>
@@ -606,8 +1000,43 @@ onMounted(async () => {
 
         <v-window-item value="timesheets">
           <v-card class="glass-card pa-6 mt-4">
-            <p class="mini-kicker mb-3">Employee timesheets</p>
-            <p v-if="timesheets.length === 0" class="page-copy">Submitted timesheets will appear here for approval.</p>
+            <p class="mini-kicker">Export hours</p>
+            <p class="page-copy">
+              Download a detailed audit report of hours by employee and project, a weekly payroll report of approved hours, or a project hours report for expenses, billing, and estimating.
+            </p>
+            <div class="export-actions mt-4">
+              <v-btn
+                color="primary"
+                variant="tonal"
+                :loading="exportLoading === 'detailed'"
+                @click="exportDetailedReport"
+              >
+                Export detailed report
+              </v-btn>
+              <v-btn
+                color="secondary"
+                variant="tonal"
+                :loading="exportLoading === 'weekly'"
+                @click="exportWeeklyPayroll"
+              >
+                Export weekly payroll
+              </v-btn>
+              <v-btn
+                color="primary"
+                variant="tonal"
+                :loading="exportLoading === 'project'"
+                @click="exportProjectHours"
+              >
+                Export project hours
+              </v-btn>
+            </div>
+          </v-card>
+          <v-card class="glass-card pa-6 mt-4">
+            <div class="d-flex justify-space-between align-center flex-wrap ga-3 mb-3">
+              <p class="mini-kicker">Employee timesheets</p>
+              <v-btn color="primary" variant="tonal" @click="openCreateTimesheet">Create time card</v-btn>
+            </div>
+            <p v-if="timesheets.length === 0" class="page-copy">Create a time card, or wait for employees to submit hours.</p>
             <div v-else class="table-scroll">
               <v-table class="transparent-table">
                 <thead>
@@ -617,7 +1046,7 @@ onMounted(async () => {
                     <th>Date</th>
                     <th>Time worked</th>
                     <th>Regular hours</th>
-                    <th>Extra hours</th>
+                    <th>Overtime</th>
                     <th>Work status</th>
                     <th>Review</th>
                   </tr>
@@ -631,19 +1060,22 @@ onMounted(async () => {
                     <td>{{ Number(entry.regularHours || 0).toFixed(2) }} hrs</td>
                     <td>{{ Number(entry.extraHours || 0).toFixed(2) }} hrs</td>
                     <td class="message-cell">{{ entry.workDescription }}</td>
-                    <td>
-                      <v-chip :color="statusColor(entry.status)" size="small" variant="tonal">{{ entry.status }}</v-chip>
+                    <td class="review-cell">
+                      <div class="review-actions">
+                        <v-chip :color="statusColor(entry.status)" size="small" variant="tonal">{{ entry.status }}</v-chip>
+                        <v-btn
+                          v-if="entry.status === 'SUBMITTED'"
+                          size="small"
+                          color="primary"
+                          variant="tonal"
+                          @click="openReview(entry)"
+                        >
+                          Review
+                        </v-btn>
+                        <v-btn size="small" variant="tonal" @click="editTimesheet(entry)">Edit</v-btn>
+                        <v-btn size="small" color="error" variant="tonal" @click="askDelete('timesheet', entry)">Delete</v-btn>
+                      </div>
                       <p v-if="entry.reviewNote" class="meta-label mt-2">{{ entry.reviewNote }}</p>
-                      <v-btn
-                        v-if="entry.status === 'SUBMITTED'"
-                        class="mt-2"
-                        size="small"
-                        color="primary"
-                        variant="tonal"
-                        @click="openReview(entry)"
-                      >
-                        Review
-                      </v-btn>
                     </td>
                   </tr>
                 </tbody>
@@ -653,8 +1085,105 @@ onMounted(async () => {
         </v-window-item>
       </v-window>
 
+      <v-dialog v-model="timesheetDialog" max-width="640">
+        <v-card class="review-dialog pa-6">
+          <p class="mini-kicker">{{ timesheetForm.id ? 'Edit time card' : 'Create time card' }}</p>
+          <p class="page-copy">
+            Enter hours for any employee and project. Admin time cards can be saved as submitted, approved, or rejected.
+          </p>
+          <v-form class="mt-4" autocomplete="off" @submit.prevent="onSaveTimesheet">
+            <v-select
+              v-model="timesheetForm.employeeId"
+              class="mb-3"
+              :items="employees"
+              item-title="fullName"
+              item-value="id"
+              label="Employee"
+              name="admin-timesheet-employee"
+            />
+            <v-select
+              v-model="timesheetForm.projectId"
+              class="mb-3"
+              :items="projects"
+              item-title="name"
+              item-value="id"
+              label="Project"
+              name="admin-timesheet-project"
+            />
+            <v-text-field
+              v-model="timesheetForm.workDate"
+              class="mb-3"
+              label="Work date"
+              type="date"
+              name="admin-timesheet-date"
+            />
+            <v-text-field
+              v-model="timesheetForm.hours"
+              class="mb-3"
+              label="Working hours"
+              type="number"
+              min="0.25"
+              max="24"
+              step="0.25"
+              name="admin-timesheet-hours"
+            />
+            <v-textarea
+              v-model="timesheetForm.comments"
+              class="mb-3"
+              label="Comments"
+              rows="3"
+              name="admin-timesheet-comments"
+            />
+            <v-select
+              v-model="timesheetForm.status"
+              class="mb-3"
+              :items="['SUBMITTED', 'APPROVED', 'REJECTED']"
+              label="Status"
+              name="admin-timesheet-status"
+            />
+            <v-textarea
+              v-model="timesheetForm.reviewNote"
+              class="mb-4"
+              label="Review note"
+              rows="2"
+              name="admin-timesheet-review-note"
+            />
+            <div class="d-flex ga-2 flex-wrap">
+              <v-btn :loading="timesheetSaving" color="primary" type="submit">
+                {{ timesheetForm.id ? 'Update time card' : 'Create time card' }}
+              </v-btn>
+              <v-btn variant="text" @click="timesheetDialog = false">Cancel</v-btn>
+            </div>
+          </v-form>
+        </v-card>
+      </v-dialog>
+
+      <v-dialog v-model="deleteDialog" max-width="520">
+        <v-card class="review-dialog pa-6">
+          <p class="mini-kicker">Confirm delete</p>
+          <p class="page-copy">
+            <template v-if="deleteTarget?.kind === 'project'">
+              Delete project {{ deleteTarget?.item?.name }}? Time cards for this project must be deleted first.
+            </template>
+            <template v-else>
+              Delete the time card for {{ deleteTarget?.item?.employeeName }} on {{ deleteTarget?.item?.projectName }} dated {{ deleteTarget?.item?.workDate }}?
+            </template>
+          </p>
+          <div class="d-flex ga-2 flex-wrap mt-4">
+            <v-btn
+              :loading="projectDeleting || timesheetDeleting"
+              color="error"
+              @click="onConfirmDelete"
+            >
+              Delete
+            </v-btn>
+            <v-btn variant="text" @click="deleteDialog = false">Cancel</v-btn>
+          </div>
+        </v-card>
+      </v-dialog>
+
       <v-dialog v-model="reviewDialog" max-width="640">
-        <v-card class="glass-card pa-6">
+        <v-card class="review-dialog pa-6">
           <p class="mini-kicker">Review timesheet</p>
           <p class="page-copy">
             {{ reviewTarget?.employeeName }} · {{ reviewTarget?.projectName }} · {{ reviewTarget?.workDate }}
@@ -664,7 +1193,7 @@ onMounted(async () => {
             <p class="meta-value">{{ formatShift(reviewTarget) }}</p>
             <p class="meta-label mt-3">Regular hours</p>
             <p class="meta-value">{{ Number(reviewTarget?.regularHours || 0).toFixed(2) }} hrs</p>
-            <p class="meta-label mt-3">Extra hours for bonus</p>
+            <p class="meta-label mt-3">Overtime</p>
             <p class="meta-value">{{ Number(reviewTarget?.extraHours || 0).toFixed(2) }} hrs</p>
             <p class="meta-label mt-3">Work details</p>
             <p class="work-copy">{{ reviewTarget?.workDescription || 'No work description was submitted.' }}</p>
@@ -739,6 +1268,29 @@ onMounted(async () => {
   vertical-align: top;
 }
 
+.review-cell {
+  vertical-align: middle;
+}
+
+.review-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.review-dialog {
+  background: var(--dialog-bg) !important;
+  border: 1px solid var(--dialog-border);
+  color: var(--text-card-copy);
+}
+
 .meta-label {
   color: var(--text-kicker);
   font-size: 0.75rem;
@@ -752,9 +1304,9 @@ onMounted(async () => {
 
 .work-details {
   padding: 14px 16px;
-  border: 1px solid var(--surface-card-border);
+  border: 1px solid var(--dialog-border);
   border-radius: 16px;
-  background: transparent;
+  background: var(--dialog-panel-bg);
 }
 
 .work-copy {

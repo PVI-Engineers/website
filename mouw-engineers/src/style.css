@@ -55,6 +55,9 @@
     rgba(236, 246, 255, 0.9) 100%
   );
   --surface-card-border: rgba(110, 180, 245, 0.3);
+  --dialog-bg: #f4f9ff;
+  --dialog-border: rgba(110, 180, 245, 0.36);
+  --dialog-panel-bg: #eaf4ff;
   --text-card-title: #0b1320;
   --text-card-copy: rgba(15, 23, 42, 0.8);
   --text-path: rgba(15, 23, 42, 0.72);
@@ -120,6 +123,9 @@ body[data-site-theme='dark'] {
     rgba(7, 12, 29, 0.8) 100%
   );
   --surface-card-border: rgba(120, 186, 255, 0.15);
+  --dialog-bg: #0c1630;
+  --dialog-border: rgba(120, 186, 255, 0.28);
+  --dialog-panel-bg: #122044;
   --text-card-title: #edf7ff;
   --text-card-copy: rgba(201, 223, 248, 0.76);
   --text-path: rgba(154, 193, 228, 0.66);

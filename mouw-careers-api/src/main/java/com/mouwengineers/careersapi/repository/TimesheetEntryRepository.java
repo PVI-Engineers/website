@@ -4,6 +4,7 @@ import com.mouwengineering.careersapi.model.TimesheetEntry;
 import com.mouwengineering.careersapi.model.TimesheetStatus;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -26,6 +27,17 @@ public interface TimesheetEntryRepository extends JpaRepository<TimesheetEntry, 
             order by entry.submittedAt desc
             """)
     List<TimesheetEntry> findAllDetailed();
+
+    @Query("""
+            select entry
+            from TimesheetEntry entry
+            join fetch entry.employee
+            join fetch entry.project
+            where entry.id = :id
+            """)
+    Optional<TimesheetEntry> findDetailedById(Long id);
+
+    boolean existsByProject_Id(Long projectId);
 
     @Query("""
             select entry
