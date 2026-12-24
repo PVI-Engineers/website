@@ -18,7 +18,11 @@ const dashboard = ref(null)
 const section = ref('dashboard')
 const phone = ref('')
 const passwordForm = ref({ currentPassword: '', newPassword: '', confirmPassword: '' })
-const rows = ref([emptyRow()])
+const form = ref(emptyRow())
+const extraEntries = ref([])
+const addDialog = ref(false)
+const addForm = ref(emptyRow())
+const addError = ref('')
 
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: 'mdi-view-dashboard-outline' },
@@ -37,7 +41,7 @@ const today = new Date().toISOString().slice(0, 10)
 function emptyRow() {
   return {
     projectId: null,
-    workDate: new Date().toISOString().slice(0, 10),
+    workDate: '',
     hours: '',
     comments: '',
   }
@@ -82,6 +86,7 @@ function hoursLabel(value) {
 }
 
 function weekStart(dateValue) {
+  if (!dateValue) return weekStart(today)
   const [year, month, day] = String(dateValue).split('-').map(Number)
   const date = new Date(year, month - 1, day)
   const weekday = date.getDay()
@@ -94,14 +99,14 @@ function weekStart(dateValue) {
 }
 
 const currentWeekHours = computed(() => {
-  const start = weekStart(rows.value[0]?.workDate || today)
+  const start = weekStart(form.value.workDate || extraEntries.value[0]?.workDate || today)
   let total = 0
   for (const entry of timesheets.value) {
     if (entry.status === 'REJECTED') continue
     if (weekStart(entry.workDate) !== start) continue
     total += Number(entry.hours || 0)
   }
-  for (const row of rows.value) {
+  for (const row of [form.value, ...extraEntries.value]) {
     if (!row.workDate || weekStart(row.workDate) !== start) continue
     const hours = Number(row.hours)
     if (Number.isFinite(hours) && hours > 0) total += hours
@@ -113,17 +118,61 @@ const currentWeekHours = computed(() => {
   }
 })
 
-function addRow() {
-  const previous = rows.value[rows.value.length - 1]
-  rows.value.push({
-    ...emptyRow(),
-    workDate: previous?.workDate || today,
-  })
+function projectName(projectId) {
+  return projects.value.find((project) => project.id === projectId)?.name || 'Entity'
 }
 
-function removeRow(index) {
-  if (rows.value.length === 1) return
-  rows.value.splice(index, 1)
+function rowHasValue(row) {
+  return Boolean(row.projectId || row.workDate || String(row.hours || '').trim() || row.comments.trim())
+}
+
+function validateRow(row) {
+  if (!row.projectId) return 'Select an entity.'
+  if (!row.workDate || row.workDate > today) return 'Choose today or an earlier work date.'
+  const hours = Number(row.hours)
+  if (!Number.isFinite(hours) || hours < 0.25 || hours > 24) return 'Enter working hours between 0.25 and 24.'
+  if (!row.comments.trim()) return 'Add a comment for this entity.'
+  return ''
+}
+
+function resetTimesheetForm() {
+  form.value = emptyRow()
+  extraEntries.value = []
+  addForm.value = emptyRow()
+  addError.value = ''
+  addDialog.value = false
+}
+
+function openAddDialog() {
+  addForm.value = emptyRow()
+  addError.value = ''
+  addDialog.value = true
+}
+
+function closeAddDialog() {
+  addDialog.value = false
+  addForm.value = emptyRow()
+  addError.value = ''
+}
+
+function addExtraEntry() {
+  addError.value = ''
+  const message = validateRow(addForm.value)
+  if (message) {
+    addError.value = message
+    return
+  }
+  extraEntries.value.push({
+    projectId: addForm.value.projectId,
+    workDate: addForm.value.workDate,
+    hours: addForm.value.hours,
+    comments: addForm.value.comments.trim(),
+  })
+  closeAddDialog()
+}
+
+function removeExtraEntry(index) {
+  extraEntries.value.splice(index, 1)
 }
 
 function statusColor(status) {
@@ -138,11 +187,6 @@ async function loadDashboard() {
   try {
     dashboard.value = await fetchEmployeeDashboard()
     phone.value = dashboard.value?.profile?.phone || ''
-    if (projects.value.length === 1) {
-      rows.value.forEach((row) => {
-        if (!row.projectId) row.projectId = projects.value[0].id
-      })
-    }
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Unable to load the employee portal.'
   } finally {
@@ -154,30 +198,30 @@ async function onSubmit() {
   successMessage.value = ''
   errorMessage.value = ''
 
+  const entries = []
+  if (rowHasValue(form.value) || extraEntries.value.length === 0) {
+    const message = validateRow(form.value)
+    if (message) {
+      errorMessage.value = message
+      return
+    }
+    entries.push(form.value)
+  }
+  entries.push(...extraEntries.value)
+
   const dayTotals = {}
   for (const entry of timesheets.value) {
     if (entry.status === 'REJECTED') continue
     dayTotals[entry.workDate] = (dayTotals[entry.workDate] || 0) + Number(entry.hours || 0)
   }
 
-  for (const row of rows.value) {
-    if (!row.projectId) {
-      errorMessage.value = 'Select an entity for each row.'
-      return
-    }
-    if (!row.workDate || row.workDate > today) {
-      errorMessage.value = 'Choose today or an earlier work date.'
+  for (const row of entries) {
+    const message = validateRow(row)
+    if (message) {
+      errorMessage.value = message
       return
     }
     const hours = Number(row.hours)
-    if (!Number.isFinite(hours) || hours < 0.25 || hours > 24) {
-      errorMessage.value = 'Enter working hours between 0.25 and 24.'
-      return
-    }
-    if (!row.comments.trim()) {
-      errorMessage.value = 'Add a comment for each entity.'
-      return
-    }
     dayTotals[row.workDate] = (dayTotals[row.workDate] || 0) + hours
     if (dayTotals[row.workDate] > 24) {
       errorMessage.value = 'A day cannot exceed 24 working hours.'
@@ -188,7 +232,7 @@ async function onSubmit() {
   saving.value = true
   try {
     await submitEmployeeTimesheet(
-      rows.value.map((row) => ({
+      entries.map((row) => ({
         projectId: row.projectId,
         workDate: row.workDate,
         hours: Number(row.hours),
@@ -196,7 +240,7 @@ async function onSubmit() {
       })),
     )
     successMessage.value = 'Timesheet submitted for review.'
-    rows.value = [emptyRow()]
+    resetTimesheetForm()
     await loadDashboard()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Unable to submit the timesheet.'
@@ -246,7 +290,10 @@ async function savePassword() {
   }
 }
 
-onMounted(loadDashboard)
+onMounted(() => {
+  resetTimesheetForm()
+  loadDashboard()
+})
 </script>
 
 <template>
@@ -389,10 +436,10 @@ onMounted(loadDashboard)
         <p class="week-hours mt-3">
           Selected week: {{ hoursLabel(currentWeekHours.regular) }} regular, {{ hoursLabel(currentWeekHours.extra) }} extra for bonus.
         </p>
-        <v-form class="mt-4" @submit.prevent="onSubmit">
-          <div v-for="(row, index) in rows" :key="index" class="timesheet-row">
+        <v-form class="mt-4" autocomplete="off" @submit.prevent="onSubmit">
+          <div class="timesheet-row">
             <v-select
-              v-model="row.projectId"
+              v-model="form.projectId"
               :items="projects"
               item-title="name"
               item-value="id"
@@ -400,29 +447,52 @@ onMounted(loadDashboard)
               :disabled="projects.length === 0"
               hide-details
               no-data-text="No active entities"
+              autocomplete="off"
             />
-            <v-text-field v-model="row.workDate" label="Work date" type="date" :max="today" hide-details />
             <v-text-field
-              v-model="row.hours"
+              v-model="form.workDate"
+              label="Work date"
+              type="date"
+              :max="today"
+              hide-details
+              autocomplete="off"
+            />
+            <v-text-field
+              v-model="form.hours"
               label="Working hours"
               type="number"
               min="0.25"
               max="24"
               step="0.25"
               hide-details
+              autocomplete="off"
             />
-            <v-text-field v-model="row.comments" label="Comments" maxlength="2000" hide-details />
-            <v-btn
-              v-if="rows.length > 1"
-              class="row-remove"
-              icon="mdi-close"
-              variant="text"
-              aria-label="Remove this project row"
-              @click="removeRow(index)"
+            <v-text-field
+              v-model="form.comments"
+              label="Comments"
+              maxlength="2000"
+              hide-details
+              autocomplete="off"
             />
           </div>
+          <div v-if="extraEntries.length" class="extra-entry-list">
+            <div v-for="(entry, index) in extraEntries" :key="`${entry.projectId}-${entry.workDate}-${index}`" class="extra-entry">
+              <div>
+                <p class="meta-value">{{ projectName(entry.projectId) }}</p>
+                <p class="meta-label mt-1">
+                  {{ formatDate(entry.workDate) }} · {{ hoursLabel(entry.hours) }} · {{ entry.comments }}
+                </p>
+              </div>
+              <v-btn
+                icon="mdi-close"
+                variant="text"
+                aria-label="Remove this added hours entry"
+                @click="removeExtraEntry(index)"
+              />
+            </div>
+          </div>
           <div class="timesheet-actions">
-            <v-btn color="secondary" variant="tonal" type="button" @click="addRow">
+            <v-btn color="secondary" variant="tonal" type="button" :disabled="projects.length === 0" @click="openAddDialog">
               Add another project working hours
             </v-btn>
             <v-btn :loading="saving" color="primary" type="submit" :disabled="projects.length === 0">
@@ -431,6 +501,61 @@ onMounted(loadDashboard)
           </div>
         </v-form>
       </v-card>
+
+      <v-dialog v-model="addDialog" max-width="560">
+        <v-card class="glass-card pa-6">
+          <p class="mini-kicker">Add another project working hours</p>
+          <p class="page-copy">Enter the entity, work date, hours, and comments for this additional entry.</p>
+          <v-alert v-if="addError" class="mt-4" type="error" variant="tonal" border="start">
+            {{ addError }}
+          </v-alert>
+          <v-form class="mt-4" autocomplete="off" @submit.prevent="addExtraEntry">
+            <v-select
+              v-model="addForm.projectId"
+              class="mb-3"
+              :items="projects"
+              item-title="name"
+              item-value="id"
+              label="Select an entity"
+              hide-details
+              no-data-text="No active entities"
+              autocomplete="off"
+            />
+            <v-text-field
+              v-model="addForm.workDate"
+              class="mb-3"
+              label="Work date"
+              type="date"
+              :max="today"
+              hide-details
+              autocomplete="off"
+            />
+            <v-text-field
+              v-model="addForm.hours"
+              class="mb-3"
+              label="Working hours"
+              type="number"
+              min="0.25"
+              max="24"
+              step="0.25"
+              hide-details
+              autocomplete="off"
+            />
+            <v-text-field
+              v-model="addForm.comments"
+              class="mb-4"
+              label="Comments"
+              maxlength="2000"
+              hide-details
+              autocomplete="off"
+            />
+            <div class="d-flex ga-2 flex-wrap">
+              <v-btn color="primary" type="submit">Add hours</v-btn>
+              <v-btn variant="text" type="button" @click="closeAddDialog">Cancel</v-btn>
+            </div>
+          </v-form>
+        </v-card>
+      </v-dialog>
 
       <v-card v-show="section === 'history'" class="glass-card pa-6">
         <p class="mini-kicker mb-3">Timesheet history</p>
@@ -557,14 +682,26 @@ onMounted(loadDashboard)
 
 .timesheet-row {
   display: grid;
-  grid-template-columns: minmax(160px, 1.3fr) minmax(140px, 0.9fr) minmax(120px, 0.7fr) minmax(180px, 1.5fr) auto;
+  grid-template-columns: minmax(160px, 1.3fr) minmax(140px, 0.9fr) minmax(120px, 0.7fr) minmax(180px, 1.5fr);
   gap: 12px;
   align-items: start;
   margin-bottom: 14px;
 }
 
-.row-remove {
-  margin-top: 4px;
+.extra-entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+
+.extra-entry {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--surface-card-border);
 }
 
 .timesheet-actions {
