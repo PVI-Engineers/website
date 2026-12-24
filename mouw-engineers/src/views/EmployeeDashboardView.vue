@@ -502,8 +502,8 @@ onMounted(() => {
         </v-form>
       </v-card>
 
-      <v-dialog v-model="addDialog" max-width="560">
-        <v-card class="glass-card pa-6">
+      <v-dialog v-model="addDialog" max-width="560" scrim="rgba(3, 8, 20, 0.72)">
+        <v-card class="timesheet-dialog pa-6">
           <p class="mini-kicker">Add another project working hours</p>
           <p class="page-copy">Enter the entity, work date, hours, and comments for this additional entry.</p>
           <v-alert v-if="addError" class="mt-4" type="error" variant="tonal" border="start">
@@ -727,5 +727,20 @@ onMounted(() => {
   .timesheet-row {
     grid-template-columns: 1fr;
   }
+}
+</style>
+
+<style>
+.timesheet-dialog.v-card {
+  background: #f7fbff !important;
+  border: 1px solid rgba(110, 180, 245, 0.42);
+  box-shadow: 0 22px 56px rgba(15, 23, 42, 0.22);
+  opacity: 1;
+}
+
+body[data-site-theme='dark'] .timesheet-dialog.v-card {
+  background: #101b38 !important;
+  border-color: rgba(120, 186, 255, 0.34);
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.5);
 }
 </style>
