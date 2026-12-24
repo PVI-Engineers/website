@@ -53,6 +53,7 @@ const timesheetDialog = ref(false)
 const deleteDialog = ref(false)
 const deleteTarget = ref(null)
 const exportLoading = ref('')
+const timesheetFilters = ref(emptyTimesheetFilters())
 
 const userCount = computed(() => users.value.length)
 const applicationCount = computed(() => applications.value.length)
@@ -63,6 +64,38 @@ const bonusHours = computed(() =>
     .filter((entry) => entry.status === 'APPROVED')
     .reduce((total, entry) => total + Number(entry.extraHours || 0), 0),
 )
+const filteredTimesheets = computed(() => {
+  const employeeName = String(timesheetFilters.value.employeeName || '').trim().toLowerCase()
+  const projectId = timesheetFilters.value.projectId
+  const workDate = timesheetFilters.value.workDate || ''
+  const weekDate = timesheetFilters.value.weekDate || ''
+  const selectedWeek = weekDate ? weekStart(weekDate) : ''
+  return timesheets.value.filter((entry) => {
+    if (employeeName) {
+      const name = String(entry.employeeName || '').toLowerCase()
+      const code = String(entry.employeeCode || '').toLowerCase()
+      if (!name.includes(employeeName) && !code.includes(employeeName)) {
+        return false
+      }
+    }
+    if (projectId && entry.projectId !== projectId) {
+      return false
+    }
+    if (workDate && entry.workDate !== workDate) {
+      return false
+    }
+    if (selectedWeek && weekStart(entry.workDate) !== selectedWeek) {
+      return false
+    }
+    return true
+  })
+})
+const hasTimesheetFilters = computed(() => {
+  const filters = timesheetFilters.value
+  return Boolean(
+    String(filters.employeeName || '').trim() || filters.projectId || filters.workDate || filters.weekDate,
+  )
+})
 
 function emptyEmployeeForm() {
   return {
@@ -94,6 +127,19 @@ function emptyTimesheetForm() {
     status: 'APPROVED',
     reviewNote: '',
   }
+}
+
+function emptyTimesheetFilters() {
+  return {
+    employeeName: '',
+    projectId: null,
+    workDate: '',
+    weekDate: '',
+  }
+}
+
+function clearTimesheetFilters() {
+  timesheetFilters.value = emptyTimesheetFilters()
 }
 
 function formatDateTime(value) {
@@ -693,10 +739,12 @@ onMounted(async () => {
   resetEmployeeForm()
   resetProjectForm()
   resetTimesheetForm()
+  clearTimesheetFilters()
   await loadDashboard()
   resetEmployeeForm()
   resetProjectForm()
   resetTimesheetForm()
+  clearTimesheetFilters()
 })
 </script>
 
@@ -1036,8 +1084,58 @@ onMounted(async () => {
               <p class="mini-kicker">Employee timesheets</p>
               <v-btn color="primary" variant="tonal" @click="openCreateTimesheet">Create time card</v-btn>
             </div>
+            <div class="timesheet-filters mt-2 mb-4">
+              <v-text-field
+                v-model="timesheetFilters.employeeName"
+                label="Employee name"
+                name="timesheet-filter-employee"
+                autocomplete="off"
+                hide-details
+                clearable
+              />
+              <v-select
+                v-model="timesheetFilters.projectId"
+                :items="projects"
+                item-title="name"
+                item-value="id"
+                label="Project"
+                name="timesheet-filter-project"
+                hide-details
+                clearable
+              />
+              <v-text-field
+                v-model="timesheetFilters.workDate"
+                label="Date"
+                type="date"
+                name="timesheet-filter-date"
+                hide-details
+                clearable
+              />
+              <v-text-field
+                v-model="timesheetFilters.weekDate"
+                label="Week"
+                type="date"
+                name="timesheet-filter-week"
+                hide-details
+                clearable
+              />
+              <v-btn
+                variant="tonal"
+                :disabled="!hasTimesheetFilters"
+                @click="clearTimesheetFilters"
+              >
+                Clear filters
+              </v-btn>
+            </div>
             <p v-if="timesheets.length === 0" class="page-copy">Create a time card, or wait for employees to submit hours.</p>
-            <div v-else class="table-scroll">
+            <p v-else-if="filteredTimesheets.length === 0" class="page-copy">No time cards match these filters.</p>
+            <p v-else class="page-copy mb-3">
+              Showing {{ filteredTimesheets.length }} of {{ timesheets.length }} time cards.
+              <span v-if="timesheetFilters.weekDate">
+                Week {{ weekStart(timesheetFilters.weekDate) }} to {{ weekEnd(weekStart(timesheetFilters.weekDate)) }}.
+              </span>
+            </p>
+            <div v-if="filteredTimesheets.length > 0" class="table-scroll">
               <v-table class="transparent-table">
                 <thead>
                   <tr>
@@ -1052,7 +1150,7 @@ onMounted(async () => {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="entry in timesheets" :key="entry.id">
+                  <tr v-for="entry in filteredTimesheets" :key="entry.id">
                     <td>{{ entry.employeeName }}<br /><span class="meta-label">{{ entry.employeeCode || '-' }}</span></td>
                     <td>{{ entry.projectName }}</td>
                     <td>{{ entry.workDate }}</td>
@@ -1283,6 +1381,25 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.timesheet-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .timesheet-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .timesheet-filters {
+    grid-template-columns: 1fr;
+  }
 }
 
 .review-dialog {
