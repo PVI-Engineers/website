@@ -166,9 +166,8 @@ public class WorkforceAdminService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found."));
         timesheetEntryRepository.deleteByEmployeeId(id);
         timesheetEntryRepository.clearReviewedByUserId(id);
-        employee.getAssignedProjects().clear();
         appUserRepository.deleteAssignmentsByUserId(id);
-        appUserRepository.delete(employee);
+        appUserRepository.deleteById(id);
     }
 
     @Transactional(readOnly = true)
