@@ -10,7 +10,7 @@ import { homeHeroImage, homeWorkGallery } from '../data/siteMedia'
         <v-chip color="primary" variant="outlined" class="mb-5">Civil Engineering</v-chip>
         <h1 class="page-title">
           MOUW Engineering
-          <span class="gradient-text">Road, Drainage, and Infrastructure Specialists</span>
+          <span class="gradient-text">Drainage, Survey, and Civil System</span>
         </h1>
         <p class="page-copy">
           MOUW Engineering provides civil engineering for

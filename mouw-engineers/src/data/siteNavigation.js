@@ -271,7 +271,7 @@ const companyButtons = [
         path: '/about-us/mission-and-values',
         icon: 'mdi-compass-outline',
         intro:
-          'Understand the purpose and principles shaping how we design and deliver civil infrastructure projects.',
+          'To provide practical, reliable civil engineering solutions that protect agricultural land, infrastructure, and communities. Through deep expertise in drainage district management, water resource modeling, and municipal infrastructure, we partner with landowners, trustees, and city councils to deliver sustainable, cost-effective results built for generations.',
         focusAreas: [
           'Purpose-led engineering decisions',
           'Transparency and technical integrity',
@@ -439,7 +439,7 @@ const companyButtons = [
     path: '/our-work',
     icon: 'mdi-briefcase-outline',
     intro:
-      'A showcase of our engineering outcomes across road systems and drainage resilience programs.',
+      'Civil engineering and drainage district projects completed for Iowa communities, landowners, and public partners.',
     focusAreas: [
       'Portfolio depth across multiple infrastructure sectors',
       'Performance-driven design outcomes',
@@ -491,10 +491,6 @@ const mainPages = mainButtons.map((item) => ({
   intro: item.intro,
   focusAreas: item.focusAreas,
   deliverables: item.deliverables,
-  relatedLinks: item.children.map((child) => ({
-    label: child.label,
-    path: child.path,
-  })),
 }))
 
 const childPages = mainButtons.flatMap((item) =>
@@ -513,18 +509,6 @@ const childPages = mainButtons.flatMap((item) =>
     intro: child.intro,
     focusAreas: child.focusAreas,
     deliverables: child.deliverables,
-    relatedLinks: [
-      {
-        label: `${item.label} Overview`,
-        path: item.path,
-      },
-      ...item.children
-        .filter((entry) => entry.path !== child.path)
-        .map((entry) => ({
-          label: entry.label,
-          path: entry.path,
-        })),
-    ],
   })),
 )
 

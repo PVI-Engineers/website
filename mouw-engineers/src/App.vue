@@ -13,7 +13,6 @@ const theme = useTheme()
 const activePath = computed(() => route.path)
 const isAuthenticatedPortal = computed(() => route.meta?.requiresAuth === true)
 const desktopRows = [serviceButtons, companyButtons]
-const desktopLabels = ['Service Domains', 'Company Sections']
 const year = new Date().getFullYear()
 const isDarkTheme = computed(() => theme.global.name.value === 'mouwDark')
 const themeToggleIcon = computed(() =>
@@ -29,11 +28,6 @@ function isGroupActive(item) {
 
 function closeDrawer() {
   drawer.value = false
-}
-
-function previewText(text, max = 106) {
-  if (!text) return ''
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
 function applyTheme(themeName) {
@@ -87,7 +81,7 @@ onMounted(() => {
         />
         <v-list-item
           prepend-icon="mdi-account-key-outline"
-          title="Portal Login"
+          title="Employee Login"
           to="/portal/login"
           @click="closeDrawer"
         />
@@ -110,12 +104,6 @@ onMounted(() => {
             />
           </template>
 
-          <v-list-item
-            prepend-icon="mdi-view-dashboard-outline"
-            title="Overview"
-            :to="item.path"
-            @click="closeDrawer"
-          />
           <v-list-item
             v-for="child in item.children"
             :key="child.path"
@@ -151,12 +139,6 @@ onMounted(() => {
             />
           </template>
 
-          <v-list-item
-            prepend-icon="mdi-view-dashboard-outline"
-            title="Overview"
-            :to="item.path"
-            @click="closeDrawer"
-          />
           <v-list-item
             v-for="child in item.children"
             :key="child.path"
@@ -203,66 +185,22 @@ onMounted(() => {
                 :close-delay="170"
                 location="bottom start"
                 :open-delay="90"
-                :offset="8"
+                :offset="rowIndex === 0 ? 50 : 8"
                 open-on-hover
               >
-                <v-card class="mega-menu-card" rounded="xl" width="780">
-                  <v-row no-gutters>
-                    <v-col cols="5" class="mega-overview pa-5">
-                      <v-chip
-                        :color="rowIndex === 0 ? 'primary' : 'secondary'"
-                        size="small"
-                        variant="outlined"
-                      >
-                        {{ desktopLabels[rowIndex] }}
-                      </v-chip>
-
-                      <div class="mega-icon-shell mt-4">
-                        <v-icon :icon="item.icon" size="38" color="primary" />
-                      </div>
-
-                      <h4 class="mega-title mt-4">{{ item.label }}</h4>
-                      <p class="mega-copy">{{ previewText(item.intro, 172) }}</p>
-
-                      <v-divider class="my-4" />
-                      <p class="mega-mini">Focus Snapshot</p>
-                      <ul class="mega-bullets">
-                        <li v-for="point in item.focusAreas.slice(0, 2)" :key="point">
-                          {{ previewText(point, 68) }}
-                        </li>
-                      </ul>
-
-                      <v-btn
-                        :color="rowIndex === 0 ? 'primary' : 'secondary'"
-                        :to="item.path"
-                        variant="flat"
-                      >
-                        Open {{ item.label }} Overview
-                      </v-btn>
-                    </v-col>
-
-                    <v-col cols="7" class="mega-links-col pa-4">
-                      <p class="mega-mini mb-2">Dropdown Pages</p>
-                      <div class="mega-link-grid">
-                        <router-link
-                          v-for="child in item.children"
-                          :key="child.path"
-                          :to="child.path"
-                          class="mega-link-card"
-                        >
-                          <span class="mega-link-icon">
-                            <v-icon :icon="child.icon" size="18" color="secondary" />
-                          </span>
-                          <span class="mega-link-block">
-                            <span class="mega-link-title">
-                              {{ child.label }}
-                            </span>
-                            <span class="mega-link-copy">{{ previewText(child.intro, 94) }}</span>
-                          </span>
-                        </router-link>
-                      </div>
-                    </v-col>
-                  </v-row>
+                <v-card class="nav-dropdown" rounded="xl">
+                  <router-link
+                    v-for="child in item.children"
+                    :key="child.path"
+                    class="nav-dropdown-item"
+                    :class="{ 'nav-dropdown-item-active': activePath === child.path }"
+                    :to="child.path"
+                  >
+                    <span class="nav-dropdown-icon">
+                      <v-icon :icon="child.icon" size="18" />
+                    </span>
+                    <span class="nav-dropdown-label">{{ child.label }}</span>
+                  </router-link>
                 </v-card>
               </v-menu>
             </div>
@@ -276,7 +214,7 @@ onMounted(() => {
             to="/portal/login"
             variant="tonal"
           >
-            Portal Login
+            Employee Login
           </v-btn>
           <v-btn
             :icon="themeToggleIcon"
@@ -500,119 +438,61 @@ onMounted(() => {
   font-weight: 600;
 }
 
-.mega-menu-card {
-  background: var(--mega-bg);
+.nav-dropdown {
+  min-width: 292px;
+  max-width: 340px;
+  padding: 8px;
+  background: var(--mega-bg) !important;
+  backdrop-filter: none;
   border: 1px solid var(--mega-border);
+  box-shadow: 0 16px 36px rgba(15, 55, 98, 0.14);
   overflow: hidden;
 }
 
-.mega-overview {
-  background: var(--mega-overview-bg);
-  border-right: 1px solid var(--mega-overview-border);
-}
-
-.mega-icon-shell {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--mega-border);
-  background: var(--mega-overview-bg);
-}
-
-.mega-title {
-  margin: 0;
-  color: var(--mega-title);
-  font-size: 1.06rem;
-  line-height: 1.3;
-}
-
-.mega-copy {
-  margin: 12px 0 0;
-  color: var(--mega-copy);
-  line-height: 1.6;
-  font-size: 0.9rem;
-}
-
-.mega-mini {
-  margin: 0;
-  color: var(--mega-mini);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.68rem;
-  font-weight: 700;
-}
-
-.mega-bullets {
-  margin: 10px 0 18px;
-  padding: 0 0 0 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mega-bullets li {
-  color: var(--mega-bullet);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-
-.mega-links-col {
-  background: var(--mega-links-bg);
-}
-
-.mega-link-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
-
-.mega-link-card {
+.nav-dropdown-item {
   display: grid;
   grid-template-columns: 32px 1fr;
   gap: 10px;
-  align-items: flex-start;
-  text-decoration: none;
-  border: 1px solid var(--mega-link-card-border);
+  align-items: center;
+  padding: 9px 10px;
   border-radius: 12px;
-  padding: 10px;
-  background: var(--mega-link-card-bg);
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  text-decoration: none;
+  color: var(--mega-link-title);
+  transition: background-color 0.18s ease, transform 0.18s ease;
 }
 
-.mega-link-card:hover {
-  border-color: var(--mega-link-card-hover-border);
-  transform: translateY(-1px);
-}
-
-.mega-link-icon {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
+.nav-dropdown-item:hover,
+.nav-dropdown-item-active {
   background: var(--mega-link-icon-bg);
 }
 
-.mega-link-block {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+.nav-dropdown-item:hover {
+  transform: translateX(1px);
 }
 
-.mega-link-title {
-  color: var(--mega-link-title);
+.nav-dropdown-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--mega-link-icon-bg);
+  color: var(--text-kicker);
+}
+
+.nav-dropdown-item-active .nav-dropdown-icon {
+  background: var(--mega-overview-bg);
+}
+
+.nav-dropdown-label {
   font-size: 0.9rem;
   line-height: 1.35;
-  display: inline-flex;
-  align-items: center;
+  font-weight: 600;
+  white-space: normal;
 }
 
-.mega-link-copy {
-  color: var(--mega-link-copy);
-  font-size: 0.79rem;
-  line-height: 1.42;
+:global(body[data-site-theme='dark']) .nav-dropdown {
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
 }
 
 .mobile-drawer {
@@ -622,12 +502,6 @@ onMounted(() => {
 .mobile-drawer :deep(.v-list-item-title) {
   white-space: normal;
   line-height: 1.35;
-}
-
-@media (max-width: 1420px) {
-  .mega-menu-card {
-    width: 690px !important;
-  }
 }
 
 @media (max-width: 1279px) {

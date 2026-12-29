@@ -17,6 +17,11 @@ const routeCopy = {
     description:
       'Patrick Mouw is President of MOUW Engineering and a licensed engineer in Iowa, South Dakota, and Nebraska.',
   },
+  '/our-work': {
+    title: 'Our Work | MOUW Engineering',
+    description:
+      'Civil engineering and drainage district projects completed by MOUW Engineering for Iowa communities and public partners.',
+  },
   '/careers': {
     title: 'Careers | MOUW Engineering',
     description: 'Explore engineering careers, open positions, and the hiring process at MOUW Engineering.',
@@ -50,7 +55,7 @@ const routeCopy = {
     description: 'Register as a vendor with MOUW Engineering.',
   },
   '/portal/login': {
-    title: 'Portal sign in | MOUW Engineering',
+    title: 'Employee Login | MOUW Engineering',
     description: 'Sign in to the MOUW Engineering employee, HR, or admin portal.',
   },
   '/privacy': {

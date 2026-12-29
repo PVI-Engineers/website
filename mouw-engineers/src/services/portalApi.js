@@ -196,6 +196,12 @@ async function saveAdminEmployee(payload, employeeId) {
   })
 }
 
+async function deleteAdminEmployee(employeeId) {
+  return request(`/api/admin/employees/${employeeId}`, {
+    method: 'DELETE',
+  })
+}
+
 async function fetchAdminTimesheets() {
   return request('/api/admin/timesheets')
 }
@@ -282,6 +288,7 @@ async function downloadApplicationFile(applicationId, fileId) {
 export {
   changePortalPassword,
   clearSession,
+  deleteAdminEmployee,
   deleteAdminProject,
   deleteAdminTimesheet,
   downloadApplicationFile,

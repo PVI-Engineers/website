@@ -19,7 +19,7 @@
   --brand-subtitle: rgba(15, 23, 42, 0.74);
   --drawer-bg: rgba(244, 250, 255, 0.96);
 
-  --mega-bg: linear-gradient(150deg, rgba(255, 255, 255, 0.97) 0%, rgba(240, 249, 255, 0.97) 100%);
+  --mega-bg: #f7fbff;
   --mega-border: rgba(117, 183, 246, 0.36);
   --mega-overview-bg: linear-gradient(165deg, rgba(115, 195, 255, 0.18) 0%, rgba(101, 148, 255, 0.14) 100%);
   --mega-overview-border: rgba(118, 183, 246, 0.32);
@@ -87,7 +87,7 @@ body[data-site-theme='dark'] {
   --brand-subtitle: rgba(218, 233, 255, 0.7);
   --drawer-bg: rgba(8, 15, 35, 0.96);
 
-  --mega-bg: linear-gradient(155deg, rgba(9, 18, 42, 0.98) 0%, rgba(8, 15, 35, 0.97) 48%, rgba(7, 12, 28, 0.98) 100%);
+  --mega-bg: #0c1630;
   --mega-border: rgba(110, 182, 255, 0.22);
   --mega-overview-bg: linear-gradient(165deg, rgba(74, 185, 255, 0.12) 0%, rgba(83, 104, 255, 0.08) 100%);
   --mega-overview-border: rgba(108, 176, 244, 0.2);

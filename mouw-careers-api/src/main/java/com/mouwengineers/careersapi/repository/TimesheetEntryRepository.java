@@ -6,7 +6,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface TimesheetEntryRepository extends JpaRepository<TimesheetEntry, Long> {
 
@@ -38,6 +40,14 @@ public interface TimesheetEntryRepository extends JpaRepository<TimesheetEntry, 
     Optional<TimesheetEntry> findDetailedById(Long id);
 
     boolean existsByProject_Id(Long projectId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from TimesheetEntry entry where entry.employee.id = :employeeId")
+    int deleteByEmployeeId(@Param("employeeId") Long employeeId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update TimesheetEntry entry set entry.reviewedBy = null where entry.reviewedBy.id = :userId")
+    int clearReviewedByUserId(@Param("userId") Long userId);
 
     @Query("""
             select entry

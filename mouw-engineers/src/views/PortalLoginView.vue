@@ -62,7 +62,7 @@ async function submitLogin() {
       <v-col cols="12" sm="10" md="7" lg="5">
         <v-card class="glass-card pa-6 pa-sm-8">
           <img class="login-logo" :src="companyLogo" alt="MOUW Engineering" />
-          <h1 class="page-title">Portal sign in</h1>
+          <h1 class="page-title">Employee Login</h1>
           <p class="page-copy">
             Use your employee, HR, or admin account. After sign in you stay in your portal until you log out.
           </p>

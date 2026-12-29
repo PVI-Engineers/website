@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import PortalShell from '../components/PortalShell.vue'
 import {
+  deleteAdminEmployee,
   deleteAdminProject,
   deleteAdminTimesheet,
   downloadApplicationFile,
@@ -37,6 +38,7 @@ const adminNav = [
   { id: 'timesheets', label: 'Timesheets', icon: 'mdi-clock-check-outline' },
 ]
 const employeeSaving = ref(false)
+const employeeDeleting = ref(false)
 const projectSaving = ref(false)
 const projectDeleting = ref(false)
 const reviewSaving = ref(false)
@@ -720,6 +722,8 @@ async function onConfirmDelete() {
   const { kind, item } = deleteTarget.value
   if (kind === 'project') {
     projectDeleting.value = true
+  } else if (kind === 'employee') {
+    employeeDeleting.value = true
   } else {
     timesheetDeleting.value = true
   }
@@ -729,6 +733,12 @@ async function onConfirmDelete() {
       notice.value = 'Project deleted.'
       if (projectForm.value.id === item.id) {
         resetProjectForm()
+      }
+    } else if (kind === 'employee') {
+      await deleteAdminEmployee(item.id)
+      notice.value = 'Employee login deleted.'
+      if (employeeForm.value.id === item.id) {
+        resetEmployeeForm()
       }
     } else {
       await deleteAdminTimesheet(item.id)
@@ -741,6 +751,7 @@ async function onConfirmDelete() {
     errorMessage.value = error instanceof Error ? error.message : 'Unable to delete that record.'
   } finally {
     projectDeleting.value = false
+    employeeDeleting.value = false
     timesheetDeleting.value = false
   }
 }
@@ -1021,7 +1032,12 @@ onMounted(async () => {
                         </td>
                         <td>{{ employee.designation || '-' }}</td>
                         <td>{{ employee.email }}</td>
-                        <td><v-btn size="small" variant="tonal" @click="editEmployee(employee)">Edit</v-btn></td>
+                        <td>
+                          <div class="review-actions">
+                            <v-btn size="small" variant="tonal" @click="editEmployee(employee)">Edit</v-btn>
+                            <v-btn size="small" color="error" variant="tonal" @click="askDelete('employee', employee)">Delete</v-btn>
+                          </div>
+                        </td>
                       </tr>
                     </tbody>
                   </v-table>
@@ -1316,13 +1332,16 @@ onMounted(async () => {
             <template v-if="deleteTarget?.kind === 'project'">
               Delete project {{ deleteTarget?.item?.name }}? Time cards for this project must be deleted first.
             </template>
+            <template v-else-if="deleteTarget?.kind === 'employee'">
+              Delete the employee login for {{ deleteTarget?.item?.fullName }}? This removes their portal access and any time cards for this employee.
+            </template>
             <template v-else>
               Delete the time card for {{ deleteTarget?.item?.employeeName }} on {{ deleteTarget?.item?.projectName }} dated {{ deleteTarget?.item?.workDate }}?
             </template>
           </p>
           <div class="d-flex ga-2 flex-wrap mt-4">
             <v-btn
-              :loading="projectDeleting || timesheetDeleting"
+              :loading="projectDeleting || employeeDeleting || timesheetDeleting"
               color="error"
               @click="onConfirmDelete"
             >

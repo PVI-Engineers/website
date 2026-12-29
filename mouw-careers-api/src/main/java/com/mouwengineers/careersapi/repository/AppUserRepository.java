@@ -22,6 +22,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     @Query(value = "delete from employee_projects where project_id = :projectId", nativeQuery = true)
     int deleteAssignmentsByProjectId(@Param("projectId") Long projectId);
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "delete from employee_projects where user_id = :userId", nativeQuery = true)
+    int deleteAssignmentsByUserId(@Param("userId") Long userId);
+
     default Optional<AppUser> findByUsernameOrEmailIgnoreCase(String usernameOrEmail) {
         return findByUsernameIgnoreCase(usernameOrEmail)
                 .or(() -> findByEmailIgnoreCase(usernameOrEmail));

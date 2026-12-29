@@ -159,6 +159,18 @@ public class WorkforceAdminService {
         return toEmployee(employee);
     }
 
+    @Transactional
+    public void deleteEmployee(Long id) {
+        AppUser employee = appUserRepository.findById(id)
+                .filter(this::isManagedEmployee)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found."));
+        timesheetEntryRepository.deleteByEmployeeId(id);
+        timesheetEntryRepository.clearReviewedByUserId(id);
+        employee.getAssignedProjects().clear();
+        appUserRepository.deleteAssignmentsByUserId(id);
+        appUserRepository.delete(employee);
+    }
+
     @Transactional(readOnly = true)
     public List<TimesheetResponse> listTimesheets() {
         List<TimesheetEntry> entries = timesheetEntryRepository.findAllDetailed();

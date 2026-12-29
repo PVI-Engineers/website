@@ -12,6 +12,7 @@ import EmployeeDashboardView from '../views/EmployeeDashboardView.vue'
 import HomeView from '../views/HomeView.vue'
 import HrDashboardView from '../views/HrDashboardView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
+import OurWorkView from '../views/OurWorkView.vue'
 import PatrickMouwView from '../views/PatrickMouwView.vue'
 import PolicyView from '../views/PolicyView.vue'
 import PortalLoginView from '../views/PortalLoginView.vue'
@@ -31,7 +32,7 @@ const customContactPaths = new Set([
   '/contact/vendor-registration',
 ])
 
-const dedicatedPaths = new Set(['/about-us/patrick-mouw'])
+const dedicatedPaths = new Set(['/about-us/patrick-mouw', '/our-work'])
 
 const generatedRoutes = pageCatalog
   .filter(
@@ -64,6 +65,7 @@ const routes = [
   { path: '/', name: 'Home', component: HomeView },
   ...(careersVisible ? careersRoutes : []),
   { path: '/about-us/patrick-mouw', name: 'PatrickMouw', component: PatrickMouwView },
+  { path: '/our-work', name: 'OurWork', component: OurWorkView },
   { path: '/privacy', name: 'Privacy', component: PolicyView, meta: { policy: 'privacy' } },
   { path: '/terms', name: 'Terms', component: PolicyView, meta: { policy: 'terms' } },
   { path: '/contact', name: 'Contact', component: ContactView },

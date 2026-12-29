@@ -92,6 +92,12 @@ public class AdminPortalController {
         return workforceAdminService.updateEmployee(id, request);
     }
 
+    @DeleteMapping("/employees/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteEmployee(@PathVariable Long id) {
+        workforceAdminService.deleteEmployee(id);
+    }
+
     @GetMapping("/timesheets")
     public List<TimesheetResponse> getTimesheets() {
         return workforceAdminService.listTimesheets();
