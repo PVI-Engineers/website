@@ -70,8 +70,6 @@ const bio = [
 <template>
   <v-container class="profile-page">
     <p class="crumb">
-      <router-link to="/about-us">About Us</router-link>
-      <span aria-hidden="true">/</span>
       <router-link to="/about-us/leadership-and-team">Leadership and Team</router-link>
       <span aria-hidden="true">/</span>
       President
@@ -83,14 +81,13 @@ const bio = [
 
       <div class="identity">
         <figure class="portrait">
-          <div class="portrait-slot" role="img" aria-label="Portrait of Patrick Mouw, to be added">
-            <span class="bracket bracket-tl"></span>
-            <span class="bracket bracket-tr"></span>
-            <span class="bracket bracket-bl"></span>
-            <span class="bracket bracket-br"></span>
-            <v-icon class="portrait-icon" icon="mdi-account-outline" size="54" />
-            <p>Portrait</p>
-          </div>
+          <img
+            class="portrait-photo"
+            src="/team/patrick-mouw.jpg"
+            alt="Patrick Mouw, Owner and President of MOUW Engineering"
+            width="877"
+            height="1024"
+          />
         </figure>
 
         <div class="identity-copy">
@@ -227,64 +224,16 @@ const bio = [
   margin: 0;
 }
 
-.portrait-slot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
+.portrait-photo {
+  display: block;
+  width: 100%;
+  height: auto;
   aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 12%;
   border-radius: 22px;
   border: 1px solid var(--hero-visual-border);
-  background:
-    linear-gradient(165deg, rgba(83, 216, 255, 0.08), rgba(143, 164, 255, 0.05) 55%, transparent);
-  color: var(--text-kicker);
-  text-align: center;
-}
-
-.portrait-slot p {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.portrait-icon {
-  color: var(--text-kicker);
-  opacity: 0.8;
-}
-
-.bracket {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border-color: #3cb7e6;
-  border-style: solid;
-}
-
-.bracket-tl {
-  top: 14px;
-  left: 14px;
-  border-width: 2px 0 0 2px;
-}
-
-.bracket-tr {
-  top: 14px;
-  right: 14px;
-  border-width: 2px 2px 0 0;
-}
-
-.bracket-bl {
-  bottom: 14px;
-  left: 14px;
-  border-width: 0 0 2px 2px;
-}
-
-.bracket-br {
-  right: 14px;
-  bottom: 14px;
-  border-width: 0 2px 2px 0;
+  background: var(--surface-card-bg);
 }
 
 .identity-copy h1,

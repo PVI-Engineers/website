@@ -158,75 +158,10 @@ const serviceButtons = [
     label: 'Bidding Documents',
     path: '/bidding-documents',
     icon: 'mdi-file-document-edit-outline',
-    intro:
-      'Bid-stage documentation support that transforms engineering intent into clear, auditable, and procurement-ready packages.',
-    focusAreas: [
-      'Precision documentation for tender readiness',
-      'Clear scope definition and measurable deliverables',
-      'Alignment between design, specification, and quantities',
-    ],
-    deliverables: [
-      'Tender drawings, BOQs, and specification sets',
-      'Contract package structuring support',
-      'Technical clarifications and addendum notes',
-      'Bid-stage compliance and review checklists',
-    ],
-    children: [
-      {
-        label: 'Tender Drawings and BOQ',
-        path: '/bidding-documents/tender-drawings-and-boq',
-        icon: 'mdi-file-table-box-multiple-outline',
-        intro:
-          'Preparation of bid drawings and quantity schedules that are detailed, coordinated, and execution-oriented.',
-        focusAreas: [
-          'Drawing package quality and consistency controls',
-          'Itemized quantity derivation and traceability',
-          'Design-to-BOQ alignment validation',
-        ],
-        deliverables: [
-          'Tender-level drawing package sets',
-          'Structured BOQ with technical references',
-          'Quantity assumptions and basis documentation',
-          'Revision logs for bid-stage updates',
-        ],
-      },
-      {
-        label: 'Technical Specifications',
-        path: '/bidding-documents/technical-specifications',
-        icon: 'mdi-notebook-edit-outline',
-        intro:
-          'Development of technical specification documents that define material, workmanship, and quality expectations.',
-        focusAreas: [
-          'Specification harmonization across disciplines',
-          'Quality and compliance criteria integration',
-          'Practical execution language for contractors',
-        ],
-        deliverables: [
-          'Discipline-wise technical specification documents',
-          'Material and workmanship requirement tables',
-          'Quality control and acceptance criteria notes',
-          'Specification clarifications for tender teams',
-        ],
-      },
-      {
-        label: 'Bid Evaluation Support',
-        path: '/bidding-documents/bid-evaluation-support',
-        icon: 'mdi-clipboard-check-multiple-outline',
-        intro:
-          'Structured support for technical bid review, compliance checks, and recommendation documentation.',
-        focusAreas: [
-          'Technical submission comparison frameworks',
-          'Deviation identification and risk mapping',
-          'Decision support aligned with project priorities',
-        ],
-        deliverables: [
-          'Bid comparison and compliance matrices',
-          'Technical deviation commentary notes',
-          'Clarification questionnaire templates',
-          'Recommendation-ready evaluation summaries',
-        ],
-      },
-    ],
+    intro: 'TO BE DETERMINED',
+    focusAreas: [],
+    deliverables: [],
+    children: [],
   },
 ]
 
@@ -377,69 +312,14 @@ const companyButtons = [
       'Proposal submission pathway',
       'Client and partner communication support',
     ],
-    children: [
-      {
-        label: 'General Inquiries',
-        path: '/contact/general-inquiries',
-        icon: 'mdi-message-text-outline',
-        intro:
-          'For service questions, capability clarifications, and initial consultation requests with our engineering team.',
-        focusAreas: [
-          'Service suitability and scope clarification',
-          'Early-stage requirement understanding',
-          'Direction to relevant technical teams',
-        ],
-        deliverables: [
-          'Inquiry intake guidance and channels',
-          'Expected response and follow-up timelines',
-          'Pre-consultation information checklist',
-          'Escalation route for urgent requirements',
-        ],
-      },
-      {
-        label: 'Business Proposals',
-        path: '/contact/business-proposals',
-        icon: 'mdi-handshake',
-        intro:
-          'Submit partnership and project proposals for strategic collaboration and long-term infrastructure programs.',
-        focusAreas: [
-          'Proposal submission and evaluation flow',
-          'Scope alignment and technical review pathways',
-          'Partnership model discussions',
-        ],
-        deliverables: [
-          'Proposal intake and review stages',
-          'Evaluation criteria overview',
-          'Technical and commercial discussion channels',
-          'Next-step decision communication model',
-        ],
-      },
-      {
-        label: 'Vendor Registration',
-        path: '/contact/vendor-registration',
-        icon: 'mdi-account-box-plus-outline',
-        intro:
-          'Information for consultants, suppliers, and service partners interested in joining our ecosystem.',
-        focusAreas: [
-          'Vendor profile and capability submission',
-          'Prequalification and documentation checks',
-          'Onboarding communication timelines',
-        ],
-        deliverables: [
-          'Registration checklist and submission route',
-          'Prequalification stage references',
-          'Compliance and documentation expectations',
-          'Vendor engagement communication model',
-        ],
-      },
-    ],
+    children: [],
   },
   {
     label: 'Our Work',
     path: '/our-work',
     icon: 'mdi-briefcase-outline',
     intro:
-      'Civil engineering and drainage district projects completed for Iowa communities, landowners, and public partners.',
+      'Civil engineering and drainage district projects completed for communities, landowners, and public partners.',
     focusAreas: [
       'Portfolio depth across multiple infrastructure sectors',
       'Performance-driven design outcomes',
@@ -479,19 +359,32 @@ export { serviceButtonsWithMedia as serviceButtons, companyButtonsWithMedia as c
 
 export const mainButtons = [...serviceButtonsWithMedia, ...companyButtonsWithMedia]
 
-const mainPages = mainButtons.map((item) => ({
-  title: item.label,
-  path: item.path,
-  category: 'Main Section',
-  parent: null,
-  icon: item.icon,
-  sectionPath: item.path,
-  heroImage: item.heroImage,
-  galleryImages: item.galleryImages,
-  intro: item.intro,
-  focusAreas: item.focusAreas,
-  deliverables: item.deliverables,
-}))
+export function navHref(item) {
+  return item.children.length ? item.children[0].path : item.path
+}
+
+export const parentRedirects = mainButtons
+  .filter((item) => item.children.length)
+  .map((item) => ({
+    path: item.path,
+    redirect: item.children[0].path,
+  }))
+
+const mainPages = mainButtons
+  .filter((item) => !item.children.length)
+  .map((item) => ({
+    title: item.label,
+    path: item.path,
+    category: 'Main Section',
+    parent: null,
+    icon: item.icon,
+    sectionPath: item.path,
+    heroImage: item.heroImage,
+    galleryImages: item.galleryImages,
+    intro: item.intro,
+    focusAreas: item.focusAreas,
+    deliverables: item.deliverables,
+  }))
 
 const childPages = mainButtons.flatMap((item) =>
   item.children.map((child) => ({

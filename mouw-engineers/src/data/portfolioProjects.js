@@ -1,11 +1,22 @@
 import mediaManifest from './projectMediaManifest.json'
+import mediaDimensions from './projectMediaDimensions.json'
 import { projectMediaUrl } from './projectMedia'
 
 function projectImages(slug, projectName) {
-  return (mediaManifest[slug] || []).map((relativePath, index) => ({
-    src: projectMediaUrl(relativePath),
-    alt: `${projectName} project photo ${index + 1}`,
-  }))
+  return (mediaManifest[slug] || []).map((relativePath, index) => {
+    const size = mediaDimensions[relativePath] || {}
+    return {
+      src: projectMediaUrl(relativePath),
+      alt: `${projectName} project photo ${index + 1}`,
+      relativePath,
+      width: size.width || 0,
+      height: size.height || 0,
+    }
+  })
+}
+
+export function isLandscapeImage(image) {
+  return Number(image?.width) > Number(image?.height)
 }
 
 export const portfolioCategories = [
@@ -14,14 +25,14 @@ export const portfolioCategories = [
     label: 'Civil Engineering Projects',
     kicker: 'Civil Engineering',
     summary:
-      'Municipal street, utility, and downtown reconstruction work for Iowa communities.',
+      'Municipal street, utility, and downtown reconstruction work for communities.',
   },
   {
     id: 'drainage',
     label: 'Drainage Engineering Projects',
     kicker: 'Drainage Engineering',
     summary:
-      'Drainage district repairs, cleanouts, levee restoration, and emergency response across Iowa districts.',
+      'Drainage district repairs, cleanouts, levee restoration, and emergency response across districts.',
   },
 ]
 
@@ -181,4 +192,28 @@ export const portfolioProjects = [
 
 export function projectsByCategory(categoryId) {
   return portfolioProjects.filter((project) => project.categoryId === categoryId)
+}
+
+const homeOpeningImage = {
+  src: '/home-slideshow/opening.jpg',
+  alt: 'MOUW Engineering project photo',
+  width: 1024,
+  height: 768,
+  projectName: '',
+  projectTitle: '',
+}
+
+export function landscapePortfolioImages() {
+  return [
+    homeOpeningImage,
+    ...portfolioProjects.flatMap((project) =>
+      project.images
+        .filter((image) => isLandscapeImage(image))
+        .map((image) => ({
+          ...image,
+          projectName: project.name,
+          projectTitle: project.title,
+        })),
+    ),
+  ]
 }

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTheme } from 'vuetify'
-import { companyButtons, serviceButtons } from './data/siteNavigation'
+import { companyButtons, navHref, serviceButtons } from './data/siteNavigation'
 import companyLogo from './assets/mouw-logo.png'
 
 const drawer = ref(false)
@@ -94,25 +94,35 @@ onMounted(() => {
         <v-divider class="my-2" />
         <v-list-subheader>Service Domains</v-list-subheader>
 
-        <v-list-group v-for="item in serviceButtons" :key="item.path" :value="item.path">
-          <template #activator="{ props }">
-            <v-list-item
-              v-bind="props"
-              :active="isGroupActive(item)"
-              :prepend-icon="item.icon"
-              :title="item.label"
-            />
-          </template>
-
+        <template v-for="item in serviceButtons" :key="item.path">
           <v-list-item
-            v-for="child in item.children"
-            :key="child.path"
-            :prepend-icon="child.icon"
-            :title="child.label"
-            :to="child.path"
+            v-if="!item.children.length"
+            :active="isGroupActive(item)"
+            :prepend-icon="item.icon"
+            :title="item.label"
+            :to="item.path"
             @click="closeDrawer"
           />
-        </v-list-group>
+          <v-list-group v-else :value="item.path">
+            <template #activator="{ props }">
+              <v-list-item
+                v-bind="props"
+                :active="isGroupActive(item)"
+                :prepend-icon="item.icon"
+                :title="item.label"
+              />
+            </template>
+
+            <v-list-item
+              v-for="child in item.children"
+              :key="child.path"
+              :prepend-icon="child.icon"
+              :title="child.label"
+              :to="child.path"
+              @click="closeDrawer"
+            />
+          </v-list-group>
+        </template>
 
         <v-divider class="my-2" />
         <v-list-subheader>Company</v-list-subheader>
@@ -170,13 +180,22 @@ onMounted(() => {
               :class="{ 'menu-trigger-active': isGroupActive(item) }"
             >
               <v-btn
+                v-if="item.children.length"
+                class="menu-btn"
+                :color="isGroupActive(item) ? 'primary' : undefined"
+                :variant="isGroupActive(item) ? 'flat' : 'text'"
+              >
+                {{ item.label }}
+                <v-icon icon="mdi-chevron-down" size="16" class="ml-1" />
+              </v-btn>
+              <v-btn
+                v-else
                 class="menu-btn"
                 :color="isGroupActive(item) ? 'primary' : undefined"
                 :to="item.path"
                 :variant="isGroupActive(item) ? 'flat' : 'text'"
               >
                 {{ item.label }}
-                <v-icon v-if="item.children.length" icon="mdi-chevron-down" size="16" class="ml-1" />
               </v-btn>
 
               <v-menu
@@ -250,7 +269,7 @@ onMounted(() => {
               <router-link
                 v-for="link in serviceButtons"
                 :key="`footer-service-${link.path}`"
-                :to="link.path"
+                :to="navHref(link)"
                 class="footer-link"
               >
                 {{ link.label }}
@@ -264,7 +283,7 @@ onMounted(() => {
               <router-link
                 v-for="link in companyButtons"
                 :key="`footer-company-${link.path}`"
-                :to="link.path"
+                :to="navHref(link)"
                 class="footer-link"
               >
                 {{ link.label }}

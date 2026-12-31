@@ -1,9 +1,13 @@
 <script setup>
-import { companyButtons, serviceButtons } from '../data/siteNavigation'
-import { homeHeroImage, homeWorkGallery } from '../data/siteMedia'
+import HomeLandscapeSlideshow from '../components/HomeLandscapeSlideshow.vue'
+import { landscapePortfolioImages } from '../data/portfolioProjects'
+import { homeHeroImage } from '../data/siteMedia'
+
+const landscapeImages = landscapePortfolioImages()
 </script>
 
 <template>
+  <HomeLandscapeSlideshow :images="landscapeImages" />
   <v-container class="page-shell">
     <v-row class="hero align-center" dense>
       <v-col cols="12" md="7">
@@ -34,74 +38,39 @@ import { homeHeroImage, homeWorkGallery } from '../data/siteMedia'
       </v-col>
     </v-row>
 
-    <section class="mt-16">
-      <p class="section-kicker">Main service buttons</p>
-      <h2 class="section-title">Engineering service domains</h2>
-      <v-row class="mt-3" dense>
-        <v-col v-for="item in serviceButtons" :key="item.path" cols="12" md="4">
-          <v-card class="glass-card pa-6 h-100">
-            <v-icon :icon="item.icon" color="primary" size="30" class="mb-4" />
-            <h3 class="card-title">{{ item.label }}</h3>
-            <p class="card-copy">{{ item.intro }}</p>
-            <div class="mt-5 d-flex flex-wrap ga-2">
-              <v-chip
-                v-for="entry in item.children"
-                :key="entry.path"
-                :to="entry.path"
-                color="info"
-                variant="tonal"
-                size="small"
-              >
-                {{ entry.label }}
-              </v-chip>
-            </div>
-            <v-btn :to="item.path" class="mt-5" color="primary" variant="flat">Open Main Page</v-btn>
-          </v-card>
-        </v-col>
-      </v-row>
+    <section class="leader mt-16">
+      <figure class="leader-portrait">
+        <img
+          class="portrait-photo"
+          src="/team/patrick-mouw.jpg"
+          alt="Patrick Mouw, Owner and President of MOUW Engineering"
+          width="877"
+          height="1024"
+        />
+      </figure>
+      <div class="leader-copy">
+        <p class="section-kicker">Owner and President</p>
+        <h2 class="leader-name">Patrick Mouw</h2>
+        <p class="page-copy">Licensed Engineer in Iowa, South Dakota, and Nebraska.</p>
+        <div class="leader-licenses">
+          <span>Iowa</span>
+          <span>South Dakota</span>
+          <span>Nebraska</span>
+        </div>
+        <p class="page-copy">
+          Patrick Mouw started in the public sector as an Assistant County Engineer, then led a Secondary Road department after he earned his engineering license. Since 2016 he has worked in consulting engineering, including drainage districts across Iowa, community roads, storm sewer, and flood repairs along the Missouri River valley.
+        </p>
+        <v-btn class="mt-4" color="primary" variant="flat" to="/about-us/patrick-mouw">Read full profile</v-btn>
+      </div>
     </section>
 
-    <section class="mt-16">
-      <p class="section-kicker">Featured visual projects</p>
-      <h2 class="section-title">Infrastructure snapshots inspired by your project domains</h2>
-      <v-row class="mt-3" dense>
-        <v-col v-for="work in homeWorkGallery" :key="work.title" cols="12" md="4">
-          <v-card class="glass-card h-100">
-            <v-img :src="work.image" cover height="198" />
-            <div class="pa-5">
-              <h3 class="card-title">{{ work.title }}</h3>
-              <p class="card-copy">{{ work.location }}</p>
-            </div>
-          </v-card>
-        </v-col>
-      </v-row>
-    </section>
-
-    <section class="mt-16 mb-8">
-      <p class="section-kicker">Main company buttons</p>
-      <h2 class="section-title">Company and support sections</h2>
-      <v-row class="mt-3" dense>
-        <v-col v-for="item in companyButtons" :key="item.path" cols="12" md="4">
-          <v-card class="glass-card pa-6 h-100">
-            <v-icon :icon="item.icon" color="secondary" size="30" class="mb-4" />
-            <h3 class="card-title">{{ item.label }}</h3>
-            <p class="card-copy">{{ item.intro }}</p>
-            <div class="mt-5 d-flex flex-wrap ga-2">
-              <v-chip
-                v-for="entry in item.children"
-                :key="entry.path"
-                :to="entry.path"
-                color="secondary"
-                variant="tonal"
-                size="small"
-              >
-                {{ entry.label }}
-              </v-chip>
-            </div>
-            <v-btn :to="item.path" class="mt-5" color="secondary" variant="flat">Open Main Page</v-btn>
-          </v-card>
-        </v-col>
-      </v-row>
+    <section class="mission glass-card mt-10 mb-4">
+      <p class="section-kicker">About Us</p>
+      <h2 class="section-title">Mission and Values</h2>
+      <p class="page-copy">
+        To provide practical, reliable civil engineering solutions that protect agricultural land, infrastructure, and communities. Through deep expertise in drainage district management, water resource modeling, and municipal infrastructure, we partner with landowners, trustees, and city councils to deliver sustainable, cost-effective results built for generations.
+      </p>
+      <v-btn class="mt-5" color="primary" variant="tonal" to="/about-us/mission-and-values">Read Mission and Values</v-btn>
     </section>
   </v-container>
 </template>
@@ -118,23 +87,10 @@ import { homeHeroImage, homeWorkGallery } from '../data/siteMedia'
   min-height: 320px;
 }
 
-.section-kicker {
-  margin: 0;
-  color: var(--text-kicker);
-  text-transform: uppercase;
-  letter-spacing: 0.13em;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.page-title,
-.section-title {
+.page-title {
   margin: 10px 0 0;
   color: var(--text-title);
   line-height: 1.16;
-}
-
-.page-title {
   font-size: clamp(2.1rem, 4.8vw, 3.5rem);
   max-width: 17ch;
 }
@@ -146,11 +102,6 @@ import { homeHeroImage, homeWorkGallery } from '../data/siteMedia'
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-
-.section-title {
-  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
-  max-width: 28ch;
 }
 
 .page-copy {
@@ -200,15 +151,88 @@ import { homeHeroImage, homeWorkGallery } from '../data/siteMedia'
   line-height: 1.4;
 }
 
-.card-title {
+.section-kicker {
   margin: 0;
-  color: var(--text-card-title);
-  font-size: 1.15rem;
+  color: var(--text-kicker);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
-.card-copy {
-  margin: 12px 0 0;
-  color: var(--text-card-copy);
-  line-height: 1.68;
+.section-title,
+.leader-name {
+  margin: 10px 0 0;
+  color: var(--text-title);
+  line-height: 1.16;
+}
+
+.section-title {
+  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+}
+
+.leader {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding: 28px;
+  border: 1px solid var(--surface-card-border);
+  border-radius: 28px;
+  background: var(--surface-card-bg);
+}
+
+.leader-portrait {
+  margin: 0;
+}
+
+.portrait-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 12%;
+  border-radius: 22px;
+  border: 1px solid var(--hero-visual-border);
+  background: var(--surface-card-bg);
+}
+
+.leader-name {
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.05;
+}
+
+.leader-licenses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.leader-licenses span {
+  padding: 6px 12px;
+  border: 1px solid var(--surface-card-border);
+  border-radius: 999px;
+  color: var(--text-kicker);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mission {
+  padding: 28px;
+  border-radius: 28px;
+}
+
+@media (max-width: 800px) {
+  .leader {
+    grid-template-columns: 1fr;
+  }
+
+  .portrait-photo {
+    max-width: 240px;
+  }
 }
 </style>

@@ -1,9 +1,7 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { reactive, ref } from 'vue'
 import { submitContactInquiry } from '../services/contactApi'
 
-const route = useRoute()
 const formRef = ref(null)
 const snackbar = ref(false)
 const submitting = ref(false)
@@ -27,44 +25,10 @@ const inquiryTypeOptions = [
   'Other',
 ]
 
-const presetInquiryTypeByPath = {
-  '/contact/general-inquiries': 'General Inquiries',
-}
-
-const contextByPath = {
-  '/contact': {
-    kicker: 'Contact',
-    title: 'Let’s Engineer Your Next Infrastructure Project',
-    copy: 'Share your requirements and our team will connect with a tailored plan for road design or drainage engineering services.',
-  },
-  '/contact/general-inquiries': {
-    kicker: 'Contact • General Inquiries',
-    title: 'Talk to Our Team',
-    copy: 'Need service details, capability clarification, or project consultation? Submit your inquiry and we will route it to the right team.',
-  },
-  '/contact/business-proposals': {
-    kicker: 'Contact • Business Proposals',
-    title: 'Submit Your Business Proposal',
-    copy: 'Share your proposal scope, timelines, and partnership intent. Our team will review and respond with the next steps.',
-  },
-  '/contact/vendor-registration': {
-    kicker: 'Contact • Vendor Registration',
-    title: 'Vendor Registration Inquiry',
-    copy: 'Suppliers and partners can submit profile details and onboarding questions to start the vendor evaluation process.',
-  },
-}
-
-const pageContext = computed(() => contextByPath[route.path] ?? contextByPath['/contact'])
-
 const required = (value) => !!value || 'This field is required'
 const emailRule = (value) => /.+@.+\..+/.test(value) || 'Enter a valid email address'
 const phoneRule = (value) =>
   /^[0-9+\-\s()]{8,18}$/.test(value) || 'Enter a valid contact number'
-
-function applyInquiryTypePreset() {
-  const preset = presetInquiryTypeByPath[route.path]
-  inquiry.inquiryType = preset || ''
-}
 
 function resetInquiryForm() {
   inquiry.name = ''
@@ -73,18 +37,7 @@ function resetInquiryForm() {
   inquiry.company = ''
   inquiry.message = ''
   inquiry.inquiryType = ''
-  applyInquiryTypePreset()
 }
-
-watch(
-  () => route.path,
-  () => {
-    submissionError.value = ''
-    submittedRef.value = ''
-    applyInquiryTypePreset()
-  },
-  { immediate: true },
-)
 
 async function submitForm() {
   if (!formRef.value) return
@@ -113,9 +66,11 @@ async function submitForm() {
 <template>
   <v-container class="page-shell">
     <section>
-      <p class="section-kicker">{{ pageContext.kicker }}</p>
-      <h1 class="page-title">{{ pageContext.title }}</h1>
-      <p class="page-copy">{{ pageContext.copy }}</p>
+      <p class="section-kicker">Contact</p>
+      <h1 class="page-title">Let’s Engineer Your Next Infrastructure Project</h1>
+      <p class="page-copy">
+        Share your requirements and our team will connect with a tailored plan for road design or drainage engineering services.
+      </p>
     </section>
 
     <v-row class="mt-8" dense>

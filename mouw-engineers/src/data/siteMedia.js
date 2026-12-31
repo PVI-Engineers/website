@@ -58,22 +58,4 @@ function getSectionMedia(sectionPath) {
 
 const homeHeroImage = infrastructureHero
 
-const homeWorkGallery = [
-  {
-    title: 'Road and Corridor Programs',
-    location: 'Urban mobility and regional highway upgrades',
-    image: civilCorridor,
-  },
-  {
-    title: 'Drainage Systems',
-    location: 'Stormwater networks, flood resilience, and drainage',
-    image: waterPlant,
-  },
-  {
-    title: 'Survey, Mapping and Documentation',
-    location: 'Data-led planning and bid-ready packages',
-    image: surveyGrid,
-  },
-]
-
-export { getSectionMedia, homeHeroImage, homeWorkGallery }
+export { getSectionMedia, homeHeroImage }

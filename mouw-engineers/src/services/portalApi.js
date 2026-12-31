@@ -148,14 +148,6 @@ async function submitEmployeeTimesheet(payload) {
   })
 }
 
-async function updateEmployeeProfile(payload) {
-  return request('/api/employee/profile', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-}
-
 async function changePortalPassword(payload) {
   const data = await request('/api/auth/password', {
     method: 'POST',
@@ -313,5 +305,4 @@ export {
   saveAdminProject,
   saveAdminTimesheet,
   submitEmployeeTimesheet,
-  updateEmployeeProfile,
 }

@@ -9,18 +9,18 @@ const route = useRoute()
 
 const page = computed(() => pageMap[route.path] ?? null)
 
-const showPresident = computed(() => route.path === '/about-us')
-
 const showLeaderProfile = computed(() => route.path === '/about-us/leadership-and-team')
 
 const sectionProjects = computed(() => {
-  if (route.path === '/civil') return projectsByCategory('civil')
-  if (route.path === '/drainage') return projectsByCategory('drainage')
+  if (route.path === '/civil/road-and-highway-engineering') return projectsByCategory('civil')
+  if (route.path === '/drainage/engineering') return projectsByCategory('drainage')
   return []
 })
 
 const sectionProjectHeading = computed(() =>
-  route.path === '/civil' ? 'Civil Engineering Projects' : 'Drainage Engineering Projects',
+  route.path === '/civil/road-and-highway-engineering'
+    ? 'Civil Engineering Projects'
+    : 'Drainage Engineering Projects',
 )
 
 const leaderLicenses = ['Iowa', 'South Dakota', 'Nebraska']
@@ -48,27 +48,15 @@ const leaderLicenses = ['Iowa', 'South Dakota', 'Nebraska']
         </div>
       </section>
 
-      <v-card v-if="showPresident" class="glass-card president-link pa-6 mt-8">
-        <div>
-          <p class="section-kicker">Owner and President</p>
-          <h2 class="card-title mt-2">Patrick Mouw</h2>
-          <p class="card-copy">
-            Licensed Engineer in Iowa, South Dakota, and Nebraska. His profile is part of Leadership and Team.
-          </p>
-        </div>
-        <v-btn color="primary" variant="flat" to="/about-us/leadership-and-team">Leadership and Team</v-btn>
-      </v-card>
-
       <section v-if="showLeaderProfile" class="leader mt-8">
         <figure class="leader-portrait">
-          <div class="portrait-slot" role="img" aria-label="Portrait of Patrick Mouw, to be added">
-            <span class="bracket bracket-tl"></span>
-            <span class="bracket bracket-tr"></span>
-            <span class="bracket bracket-bl"></span>
-            <span class="bracket bracket-br"></span>
-            <v-icon class="portrait-icon" icon="mdi-account-outline" size="48" />
-            <p>Portrait</p>
-          </div>
+          <img
+            class="portrait-photo"
+            src="/team/patrick-mouw.jpg"
+            alt="Patrick Mouw, Owner and President of MOUW Engineering"
+            width="877"
+            height="1024"
+          />
         </figure>
         <div class="leader-copy">
           <p class="section-kicker">Owner and President</p>
@@ -116,21 +104,6 @@ const leaderLicenses = ['Iowa', 'South Dakota', 'Nebraska']
   padding-bottom: 44px;
 }
 
-.president-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  text-decoration: none;
-}
-
-@media (max-width: 720px) {
-  .president-link {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
 .leader {
   display: grid;
   grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
@@ -146,64 +119,16 @@ const leaderLicenses = ['Iowa', 'South Dakota', 'Nebraska']
   margin: 0;
 }
 
-.portrait-slot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
+.portrait-photo {
+  display: block;
+  width: 100%;
+  height: auto;
   aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 12%;
   border-radius: 22px;
   border: 1px solid var(--hero-visual-border);
-  background: linear-gradient(165deg, rgba(83, 216, 255, 0.08), rgba(143, 164, 255, 0.05) 55%, transparent);
-  color: var(--text-kicker);
-  text-align: center;
-}
-
-.portrait-slot p {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.portrait-icon {
-  color: var(--text-kicker);
-  opacity: 0.8;
-}
-
-.bracket {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-color: var(--text-kicker);
-  border-style: solid;
-  opacity: 0.7;
-}
-
-.bracket-tl {
-  top: 12px;
-  left: 12px;
-  border-width: 2px 0 0 2px;
-}
-
-.bracket-tr {
-  top: 12px;
-  right: 12px;
-  border-width: 2px 2px 0 0;
-}
-
-.bracket-bl {
-  bottom: 12px;
-  left: 12px;
-  border-width: 0 0 2px 2px;
-}
-
-.bracket-br {
-  right: 12px;
-  bottom: 12px;
-  border-width: 0 2px 2px 0;
+  background: var(--surface-card-bg);
 }
 
 .leader-name {
@@ -235,7 +160,7 @@ const leaderLicenses = ['Iowa', 'South Dakota', 'Nebraska']
     grid-template-columns: 1fr;
   }
 
-  .portrait-slot {
+  .portrait-photo {
     max-width: 240px;
   }
 }

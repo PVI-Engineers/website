@@ -5,18 +5,15 @@ import {
   changePortalPassword,
   fetchEmployeeDashboard,
   submitEmployeeTimesheet,
-  updateEmployeeProfile,
 } from '../services/portalApi'
 
 const loading = ref(true)
 const saving = ref(false)
-const profileSaving = ref(false)
 const passwordSaving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 const dashboard = ref(null)
 const section = ref('dashboard')
-const phone = ref('')
 const passwordForm = ref({ currentPassword: '', newPassword: '', confirmPassword: '' })
 const rows = ref([emptyRow()])
 
@@ -134,7 +131,6 @@ async function loadDashboard() {
   errorMessage.value = ''
   try {
     dashboard.value = await fetchEmployeeDashboard()
-    phone.value = dashboard.value?.profile?.phone || ''
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Unable to load the employee portal.'
   } finally {
@@ -194,21 +190,6 @@ async function onSubmit() {
     errorMessage.value = error instanceof Error ? error.message : 'Unable to submit the timesheet.'
   } finally {
     saving.value = false
-  }
-}
-
-async function saveProfile() {
-  successMessage.value = ''
-  errorMessage.value = ''
-  profileSaving.value = true
-  try {
-    await updateEmployeeProfile({ phone: phone.value.trim() })
-    successMessage.value = 'Your contact number was updated.'
-    await loadDashboard()
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : 'Unable to update your profile.'
-  } finally {
-    profileSaving.value = false
   }
 }
 
@@ -343,13 +324,6 @@ onMounted(() => {
             </v-card>
           </v-col>
           <v-col cols="12" lg="6">
-            <v-card class="glass-card pa-6 mb-4">
-              <p class="mini-kicker">Contact number</p>
-              <v-form class="mt-4" @submit.prevent="saveProfile">
-                <v-text-field v-model="phone" label="Phone number" placeholder="+1 605 592 0819" />
-                <v-btn :loading="profileSaving" color="primary" type="submit">Save contact number</v-btn>
-              </v-form>
-            </v-card>
             <v-card class="glass-card pa-6">
               <p class="mini-kicker">Change password</p>
               <v-form class="mt-4" @submit.prevent="savePassword">

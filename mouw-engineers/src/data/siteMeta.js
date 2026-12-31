@@ -20,7 +20,7 @@ const routeCopy = {
   '/our-work': {
     title: 'Our Work | MOUW Engineering',
     description:
-      'Civil engineering and drainage district projects completed by MOUW Engineering for Iowa communities and public partners.',
+      'Civil engineering and drainage district projects completed by MOUW Engineering for communities and public partners.',
   },
   '/careers': {
     title: 'Careers | MOUW Engineering',
@@ -42,17 +42,9 @@ const routeCopy = {
     title: 'Contact | MOUW Engineering',
     description: 'Contact MOUW Engineering about a road, drainage, or infrastructure project.',
   },
-  '/contact/general-inquiries': {
-    title: 'General Inquiries | MOUW Engineering',
-    description: 'Send a general inquiry to MOUW Engineering.',
-  },
-  '/contact/business-proposals': {
-    title: 'Business Proposals | MOUW Engineering',
-    description: 'Send a project or business proposal to MOUW Engineering.',
-  },
-  '/contact/vendor-registration': {
-    title: 'Vendor Registration | MOUW Engineering',
-    description: 'Register as a vendor with MOUW Engineering.',
+  '/bidding-documents': {
+    title: 'Bidding Documents | MOUW Engineering',
+    description: 'TO BE DETERMINED',
   },
   '/portal/login': {
     title: 'Employee Login | MOUW Engineering',

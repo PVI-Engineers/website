@@ -11,7 +11,7 @@ function scrollToCategory(categoryId) {
   <v-container class="page-shell">
     <section class="hero">
       <p class="section-kicker">Our Work</p>
-      <h1 class="page-title">Civil and drainage projects delivered for Iowa communities and districts</h1>
+      <h1 class="page-title">Civil and drainage projects delivered for communities and districts</h1>
       <p class="page-copy">
         These projects document municipal reconstruction and drainage district work completed for cities,
         landowners, trustees, and public partners. Each project includes the available field photographs

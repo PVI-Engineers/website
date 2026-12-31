@@ -1,12 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { careersVisible, pageCatalog, pageMap } from '../data/siteNavigation'
+import { careersVisible, pageCatalog, pageMap, parentRedirects } from '../data/siteNavigation'
 import { resolvePageMeta, siteOrigin, socialImage } from '../data/siteMeta'
 import AdminDashboardView from '../views/AdminDashboardView.vue'
+import BiddingDocumentsView from '../views/BiddingDocumentsView.vue'
 import CareersApplicationFormView from '../views/CareersApplicationFormView.vue'
 import CareersCultureView from '../views/CareersCultureView.vue'
 import CareersHiringProcessView from '../views/CareersHiringProcessView.vue'
 import CareersOpenPositionsView from '../views/CareersOpenPositionsView.vue'
-import CareersView from '../views/CareersView.vue'
 import ContactView from '../views/ContactView.vue'
 import EmployeeDashboardView from '../views/EmployeeDashboardView.vue'
 import HomeView from '../views/HomeView.vue'
@@ -25,14 +25,9 @@ const customCareersPaths = new Set([
   '/careers/hiring-process',
   '/careers/work-culture-and-benefits',
 ])
-const customContactPaths = new Set([
-  '/contact',
-  '/contact/general-inquiries',
-  '/contact/business-proposals',
-  '/contact/vendor-registration',
-])
+const customContactPaths = new Set(['/contact'])
 
-const dedicatedPaths = new Set(['/about-us/patrick-mouw', '/our-work'])
+const dedicatedPaths = new Set(['/about-us/patrick-mouw', '/our-work', '/contact', '/bidding-documents'])
 
 const generatedRoutes = pageCatalog
   .filter(
@@ -48,7 +43,6 @@ const generatedRoutes = pageCatalog
   }))
 
 const careersRoutes = [
-  { path: '/careers', name: 'Careers', component: CareersView },
   { path: '/careers/open-positions', name: 'CareersOpenings', component: CareersOpenPositionsView },
   { path: '/careers/apply/:jobId', name: 'CareersApplyForm', component: CareersApplicationFormView },
   { path: '/careers/apply', redirect: '/careers/open-positions' },
@@ -66,24 +60,20 @@ const routes = [
   ...(careersVisible ? careersRoutes : []),
   { path: '/about-us/patrick-mouw', name: 'PatrickMouw', component: PatrickMouwView },
   { path: '/our-work', name: 'OurWork', component: OurWorkView },
+  { path: '/contact', name: 'Contact', component: ContactView },
+  { path: '/bidding-documents', name: 'BiddingDocuments', component: BiddingDocumentsView },
   { path: '/privacy', name: 'Privacy', component: PolicyView, meta: { policy: 'privacy' } },
   { path: '/terms', name: 'Terms', component: PolicyView, meta: { policy: 'terms' } },
-  { path: '/contact', name: 'Contact', component: ContactView },
-  {
-    path: '/contact/general-inquiries',
-    name: 'ContactGeneralInquiries',
-    component: ContactView,
-  },
-  {
-    path: '/contact/business-proposals',
-    name: 'ContactBusinessProposals',
-    component: ContactView,
-  },
-  {
-    path: '/contact/vendor-registration',
-    name: 'ContactVendorRegistration',
-    component: ContactView,
-  },
+  ...parentRedirects.map((item) => ({
+    path: item.path,
+    redirect: item.redirect,
+  })),
+  { path: '/contact/general-inquiries', redirect: '/contact' },
+  { path: '/contact/business-proposals', redirect: '/contact' },
+  { path: '/contact/vendor-registration', redirect: '/contact' },
+  { path: '/bidding-documents/tender-drawings-and-boq', redirect: '/bidding-documents' },
+  { path: '/bidding-documents/technical-specifications', redirect: '/bidding-documents' },
+  { path: '/bidding-documents/bid-evaluation-support', redirect: '/bidding-documents' },
   { path: '/portal/login', name: 'PortalLogin', component: PortalLoginView },
   {
     path: '/portal/hr',
@@ -120,9 +110,9 @@ const routes = [
     },
   },
   ...generatedRoutes,
-  { path: '/services', redirect: '/civil' },
+  { path: '/services', redirect: '/drainage/engineering' },
   { path: '/projects', redirect: '/our-work' },
-  { path: '/about', redirect: '/about-us' },
+  { path: '/about', redirect: '/about-us/leadership-and-team' },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: NotFoundView },
 ]
 
